@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Only POST requests are allowed.' });
   const { password, messages } = req.body || {};
-  if (!Array.isArray(messages)) return res.status(400).json({ error: 'Messages nahi mile' });
+  if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
@@ -13,6 +13,6 @@ export default async function handler(req, res) {
   });
   const data = await r.json();
   const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
-  if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'Jawab nahi mila' });
+  if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'No response received. Please try again.' });
     res.status(200).json({ text: text.replace(/\*\*/g, '') });
 }
