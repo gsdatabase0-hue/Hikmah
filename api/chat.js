@@ -7,6 +7,21 @@ export default async function handler(req, res) {
     headers: { apikey: 'sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L', Authorization: auth }
   });
   if (!who.ok) return res.status(401).json({ error: 'Please sign in again.' });
+  if (req.body?.tts) {
+    const t = req.body.tts;
+    const s = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `Say naturally in a ${String(t.accent).slice(0, 30)} accent: ${String(t.text).slice(0, 600)}` }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: String(t.voice).slice(0, 20) } } } }
+      })
+    });
+    const a = await s.json().catch(() => ({}));
+    const audio = a.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!audio) return res.status(502).json({ error: s.status === 429 ? 'The free AI voice limit is used up for now.' : 'AI voice is unavailable right now.' });
+    return res.status(200).json({ audio });
+  }
   const { messages, lang } = req.body || {};
   const langRule = ['English', 'Hinglish'].includes(lang) ? ` Always reply in ${lang}${lang === 'Hinglish' ? ' (Hindi in Latin letters)' : ''}.` : '';
   if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
