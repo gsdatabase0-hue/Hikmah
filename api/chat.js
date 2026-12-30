@@ -1,0 +1,20 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+  const { password, messages } = req.body || {};
+  if (!process.env.APP_PASSWORD || password !== process.env.APP_PASSWORD)
+    return res.status(401).json({ error: 'Galat password' });
+  if (!Array.isArray(messages)) return res.status(400).json({ error: 'Messages nahi mile' });
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: 'User ka naam Zaid hai. Uski bhasha mein, detail mein jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' }] },
+      contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: [{ text: String(m.text) }] }))
+    })
+  });
+  const data = await r.json();
+  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+  if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'Jawab nahi mila' });
+  res.status(200).json({ text });
+}
