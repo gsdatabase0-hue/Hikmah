@@ -32,6 +32,7 @@ button{padding:10px 12px;border:0;border-radius:12px;background:#0f6e5a;color:#f
 <form id="f" class="app" hidden><button type="button" id="add" aria-label="Add attachment">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">🎤</button><button id="send">Send</button><input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden></form>
 <div id="menu2" hidden><button type="button" data-in="cam">📷 Camera</button><button type="button" data-in="file">🖼 Photos</button><button type="button" data-in="doc">📄 Files (PDF, TXT, CSV)</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),tts=window.speechSynthesis;
 const db=supabase.createClient('https://mzkziqefoaclurdyjxwh.supabase.co','sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L');
@@ -40,6 +41,21 @@ let cur={id:null,msgs:[]},busy=false,att=null;
 function add(t,me,time){const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;d.dataset.t=new Date(time||Date.now()).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('log').appendChild(d);$('log').scrollTop=1e9;return d}
 function reset(){if(tts)tts.cancel();cur={id:null,msgs:[]};$('log').textContent='';add('Hello! Ask me anything.');$('side').hidden=true}
 
+const wantsPdf=t=>/\bpdf\b/i.test(t.replace(/^📄 [^\n]*?: /,''));
+function pdfButton(box,text){
+ const b=document.createElement('button');b.type='button';b.textContent='⬇ Download PDF';b.style.cssText='display:block;margin-top:8px';
+ b.onclick=()=>{
+  if(!window.jspdf)return alert('PDF tool did not load. Check your internet and refresh.');
+  if(/[\u0900-\u097F\u0600-\u06FF]/.test(text))return alert('This PDF version supports English and Hinglish only. Please ask for the document in English.');
+  try{
+   const clean=text.replace(/₹/g,'Rs. ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/•/g,'-').replace(/…/g,'...').replace(/^#{1,6}\s*/gm,'').replace(/[*`]/g,'').replace(/\t/g,'    ').replace(/[^\n\x20-\x7E\xA0-\xFF]/g,'');
+   const d=new jspdf.jsPDF({unit:'mm',format:'a4'});d.setFont('helvetica');d.setFontSize(11);
+   let y=20;for(const line of d.splitTextToSize(clean,170)){if(y>277){d.addPage();y=20}d.text(line,20,y);y+=6}
+   d.save('hikmah-document.pdf');
+  }catch(e){alert('Could not create the PDF. Please try again.')}
+ };
+ box.appendChild(b);
+}
 async function loadList(){
  const {data,error}=await db.from('chats').select('id,title').order('created_at',{ascending:false});
  $('list').textContent=error?'Could not load chats.':'';
@@ -55,7 +71,7 @@ async function openChat(id){
  const {data,error}=await db.from('messages').select('role,content,created_at').eq('chat_id',id).order('id',{ascending:false}).limit(200);
  if(error)return alert('Could not open this chat.');
  reset();$('log').textContent='';cur.id=id;try{localStorage.setItem('chat',id)}catch(e){}
- data.reverse().forEach(m=>{add(m.content,m.role==='user',m.created_at);cur.msgs.push({role:m.role,text:m.content})});
+ let asked=false;data.reverse().forEach(m=>{const d=add(m.content,m.role==='user',m.created_at);if(m.role==='user')asked=wantsPdf(m.content);else if(asked)pdfButton(d,m.content);cur.msgs.push({role:m.role,text:m.content})});
 }
 
 async function ask(text,voice){
@@ -74,7 +90,7 @@ async function ask(text,voice){
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx})});
   const j=await r.json();
   if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
-  out.textContent=j.text;chat.msgs.push(msg,{role:'assistant',text:j.text});
+  out.textContent=j.text;if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});
   if(voice&&tts&&chat===cur){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang='hi-IN';tts.speak(u)}
   try{
    if(!chat.id){const c=await db.from('chats').insert({title:text.slice(0,40)}).select('id').single();if(c.error)throw c.error;chat.id=c.data.id;if(chat===cur)try{localStorage.setItem('chat',chat.id)}catch(e){}}
