@@ -41,6 +41,7 @@ input{border-color:#e3dcc6;background:#fff}
 #side .row .t{background:none;border-radius:12px;width:auto;flex:1;padding:0 8px}#side .row .t::before{content:'💬 '}#side .row .on{background:#d5ebe4}#side .row button:last-child{background:#f8dcd8}
 .priv{background:#f3ead0;border-radius:16px;padding:12px;margin-bottom:10px;font-size:13px}.priv b{display:block;color:var(--g);font-size:15px}
 #menu2 button{color:#17251f}
+#mic{font-size:24px;min-width:52px;padding:6px 12px}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -50,7 +51,7 @@ input{border-color:#e3dcc6;background:#fff}
 <aside id="side" hidden><div class="top"><div><b>Hikmah <i>AI</i></b><small>Ask • Learn • Explore</small></div><button id="close" aria-label="Close menu">×</button></div><button id="out">⎋ Sign Out</button><div id="list"></div><div class="priv"><b>🛡 Your privacy matters</b>Chat securely with Hikmah AI</div><button id="about">ⓘ About</button></aside>
 <div id="log" class="app" hidden></div>
 <div id="pre" hidden><img alt="Selected photo"><span></span><button type="button" id="nopic" aria-label="Remove attachment">×</button></div>
-<form id="f" class="app" hidden><button type="button" id="add" aria-label="Add attachment">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">🎤</button><button id="send">Send</button><input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden></form>
+<form id="f" class="app" hidden><button type="button" id="add" aria-label="Add attachment">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">✦</button><button id="send">Send</button><input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden></form>
 <div id="menu2" hidden><button type="button" data-in="cam">📷 Camera</button><button type="button" data-in="file">🖼 Photos</button><button type="button" data-in="doc">📄 Files (PDF, TXT, CSV)</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
@@ -142,7 +143,7 @@ else $('mic').onclick=()=>{
  const s=new SR();s.lang='hi-IN';
  s.onresult=e=>ask(e.results[0][0].transcript,true);
  s.onerror=()=>add('Microphone did not work. Please check its permission.');
- s.onend=()=>$('mic').textContent='🎤';
+ s.onend=()=>$('mic').textContent='✦';
  $('mic').textContent='⏺';s.start();
 };
 
