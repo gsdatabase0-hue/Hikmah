@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6e5a">
+<title>Hikmah AI</title><link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.5 system-ui,sans-serif;background:#f7f7f5;color:#1c1c1a;display:flex;flex-direction:column}
+header,form{display:flex;gap:8px;padding:10px;align-items:center}header{justify-content:space-between;border-bottom:1px solid #ddd}
+#log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:9px 13px;border-radius:14px;background:#fff;border:1px solid #ddd;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.u{align-self:flex-end;background:#0f6e5a;color:#fff}
+input{flex:1;min-width:0;padding:10px;border:1px solid #ccc;border-radius:12px;font:inherit}
+button{padding:10px 12px;border:0;border-radius:12px;background:#0f6e5a;color:#fff;font:inherit}
+[hidden]{display:none!important}
+#auth{margin:auto;width:min(90%,340px);display:flex;flex-direction:column;gap:10px}#auth input{flex:none}
+#side{position:fixed;inset:0 auto 0 0;width:min(85%,320px);background:#fff;border-right:1px solid #ddd;overflow:auto;padding:10px;z-index:5}
+.row{display:flex;gap:4px;margin-top:6px}.row button,#side button{background:#eee;color:#1c1c1a}.row .t{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row .on{background:#d5ebe4}
+.m::after{content:attr(data-t);display:block;font-size:11px;opacity:.6;text-align:right}
+#pre{position:fixed;left:12px;bottom:80px}#pre img{height:70px;border-radius:10px}
+</style></head><body>
+<div id="auth" hidden><h2>Hikmah AI</h2>
+<input id="email" type="email" placeholder="Email" autocomplete="email">
+<input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
+<button id="in">Sign In</button><button id="up">Create Account</button><div id="msg" role="status"></div></div>
+<header class="app" hidden><button id="menu" aria-label="Chat history">☰</button><strong>Hikmah AI</strong><button id="new">New Chat</button></header>
+<aside id="side" hidden><button id="close">Close</button> <button id="out">Sign Out</button><div id="list"></div></aside>
+<div id="log" class="app" hidden></div>
+<div id="pre" hidden><img alt="Selected photo"><button type="button" id="nopic" aria-label="Remove photo">×</button></div>
+<form id="f" class="app" hidden><button type="button" id="add" aria-label="Add photo">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">🎤</button><button id="send">Send</button><input id="file" type="file" accept="image/*" hidden></form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id),tts=window.speechSynthesis;
+const db=supabase.createClient('https://mzkziqefoaclurdyjxwh.supabase.co','sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L');
+let cur={id:null,msgs:[]},busy=false,pic='';
+
+function add(t,me,time){const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;d.dataset.t=new Date(time||Date.now()).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+function reset(){if(tts)tts.cancel();cur={id:null,msgs:[]};$('log').textContent='';add('Hello! Ask me anything.');$('side').hidden=true}
+
+async function loadList(){
+ const {data,error}=await db.from('chats').select('id,title').order('created_at',{ascending:false});
+ $('list').textContent=error?'Could not load chats.':'';
+ (data||[]).forEach(c=>{
+  const row=document.createElement('div');row.className='row';
+  const btn=(label,name,fn)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',name);b.onclick=fn;row.appendChild(b);return b};
+  const t=btn(c.title,c.title,()=>openChat(c.id));t.className='t'+(c.id===cur.id?' on':'');
+  btn('✏️','Rename chat',async()=>{const n=(prompt('Rename chat',c.title)||'').trim();if(!n)return;const r=await db.from('chats').update({title:n.slice(0,60)}).eq('id',c.id);if(r.error)alert('Rename failed.');loadList()});
+  btn('🗑','Delete chat',async()=>{if(!confirm('Delete this chat?'))return;const r=await db.from('chats').delete().eq('id',c.id);if(r.error)alert('Delete failed.');else if(c.id===cur.id)reset();$('side').hidden=false;loadList()});
+  $('list').appendChild(row)});
+}
+async function openChat(id){
+ const {data,error}=await db.from('messages').select('role,content,created_at').eq('chat_id',id).order('id',{ascending:false}).limit(200);
+ if(error)return alert('Could not open this chat.');
+ reset();$('log').textContent='';cur.id=id;try{localStorage.setItem('chat',id)}catch(e){}
+ data.reverse().forEach(m=>{add(m.content,m.role==='user',m.created_at);cur.msgs.push({role:m.role,text:m.content})});
+}
+
+async function ask(text,voice){
+ if(!text&&pic)text='What is in this photo?';
+ if(!text||busy)return;
+ busy=true;$('q').value='';
+ const chat=cur,sent=pic,mine=add(text,true),out=add('Thinking...');
+ if(sent){const i=document.createElement('img');i.src='data:image/jpeg;base64,'+sent;i.style.cssText='display:block;max-width:200px;border-radius:10px';mine.prepend(i);setPic('')}
+ const msg={role:'user',text,img:sent||undefined};
+ let ctx=[...chat.msgs,msg].slice(-19);
+ if(ctx[0].role!=='user')ctx=ctx.slice(1);
+ let seen=false;ctx=ctx.map(m=>({...m})).reverse().map(m=>{if(m.img){if(seen)delete m.img;seen=true}return m}).reverse();
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session)throw Error('Please sign in again.');
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx})});
+  const j=await r.json();
+  if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
+  out.textContent=j.text;chat.msgs.push(msg,{role:'assistant',text:j.text});
+  if(voice&&tts&&chat===cur){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang='hi-IN';tts.speak(u)}
+  try{
+   if(!chat.id){const c=await db.from('chats').insert({title:text.slice(0,40)}).select('id').single();if(c.error)throw c.error;chat.id=c.data.id;if(chat===cur)try{localStorage.setItem('chat',chat.id)}catch(e){}}
+   const s=await db.from('messages').insert([{chat_id:chat.id,role:'user',content:(sent?'📷 ':'')+text},{chat_id:chat.id,role:'assistant',content:j.text}]);
+   if(s.error)throw s.error;loadList();
+  }catch(e){out.textContent+='\n\n(This message could not be saved.)'}
+ }catch(e){out.textContent='Error: '+e.message;if(chat===cur){$('q').value=text;if(sent)setPic(sent)}}
+ busy=false;
+}
+
+function setPic(d){pic=d;$('pre').hidden=!d;if(d)$('pre').firstChild.src='data:image/jpeg;base64,'+d}
+$('add').onclick=()=>$('file').click();$('nopic').onclick=()=>setPic('');
+$('file').onchange=()=>{const x=$('file').files[0];if(!x)return;const i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);setPic(c.toDataURL('image/jpeg',.8).split(',')[1]);URL.revokeObjectURL(i.src);$('file').value=''};i.src=URL.createObjectURL(x)};
+
+$('f').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
+$('new').onclick=()=>{try{localStorage.removeItem('chat')}catch(e){}reset()};
+$('menu').onclick=()=>{$('side').hidden=false;loadList()};
+$('close').onclick=()=>$('side').hidden=true;
+$('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('chat')}catch(e){}location.reload()};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').hidden=true;
+else $('mic').onclick=()=>{
+ if(busy)return;if(tts)tts.cancel();
+ const s=new SR();s.lang='hi-IN';
+ s.onresult=e=>ask(e.results[0][0].transcript,true);
+ s.onerror=()=>add('Microphone did not work. Please check its permission.');
+ s.onend=()=>$('mic').textContent='🎤';
+ $('mic').textContent='⏺';s.start();
+};
+
+async function start(){
+ const {data:{session}}=await db.auth.getSession();
+ $('auth').hidden=!!session;document.querySelectorAll('.app').forEach(e=>e.hidden=!session);
+ if(!session)return;
+ reset();let last;try{last=localStorage.getItem('chat')}catch(e){}
+ if(last)await openChat(last);
+}
+async function auth(signup){
+ const c={email:$('email').value.trim(),password:$('pw').value};
+ $('msg').textContent='Please wait...';
+ const {data,error}=signup?await db.auth.signUp(c):await db.auth.signInWithPassword(c);
+ $('msg').textContent=error?error.message:data.session?'':'Check your email to confirm your account.';
+ if(!error)start();
+}
+$('in').onclick=()=>auth(false);$('up').onclick=()=>auth(true);
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
