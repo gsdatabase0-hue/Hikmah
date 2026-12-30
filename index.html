@@ -73,6 +73,10 @@ body.dark{background-color:#0f1c17;color:#e8efe9}
 <div id="cfg" hidden><div><b>⚙ Settings</b>
 <label>🔊 Voice replies<select id="s-speak"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>🎙 Voice language<select id="s-voice"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
+<label>🗣 AI voice<select id="s-tts" style="max-width:55%"><option value="">Default</option></select></label>
+<label>⏩ Speed<select id="s-rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select></label>
+<label>🎚 Tone<select id="s-pitch"><option value="0.8">Deep</option><option value="1">Normal</option><option value="1.2">High</option></select></label>
+<button type="button" id="try">▶ Test voice</button>
 <label>🌐 Reply language<select id="s-lang"><option value="auto">Auto</option><option value="English">English</option><option value="Hinglish">Hinglish</option></select></label>
 <label>🌙 Theme<select id="s-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
 <label>🔠 Text size<select id="s-size"><option value="14px">Small</option><option value="16px">Medium</option><option value="19px">Large</option></select></label>
@@ -85,7 +89,7 @@ const db=supabase.createClient('https://mzkziqefoaclurdyjxwh.supabase.co','sb_pu
 let cur={id:null,msgs:[]},busy=false,att=null;
 
 function add(t,me,time){const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;d.dataset.t=new Date(time||Date.now()).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('log').appendChild(d);$('log').scrollTop=1e9;return d}
-function reset(){if(tts)tts.cancel();cur={id:null,msgs:[]};$('log').textContent='';add('Hello! Ask me anything.');$('side').hidden=true}
+function reset(){hush();cur={id:null,msgs:[]};$('log').textContent='';add('Hello! Ask me anything.');$('side').hidden=true}
 
 const wantsPdf=t=>/\bpdf\b/i.test(t.replace(/^📄 [^\n]*?: /,''));
 function pdfButton(box,text){
@@ -161,7 +165,7 @@ async function ask(text,voice){
   const j=await r.json();
   if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
   if(j.image){showImage(out,j);j.text='(An image was generated here. Images are not saved in history.)'}else fmt(out,j.text);if(!j.image)actions(out,j.text);if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});
-  if(voice&&cfg.speak==='on'&&tts&&chat===cur){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang=cfg.voice;tts.speak(u)}
+  if(voice&&cfg.speak==='on'&&chat===cur)speak(j.text)
   try{
    if(!chat.id){const c=await db.from('chats').insert({title:text.slice(0,40)}).select('id').single();if(c.error)throw c.error;chat.id=c.data.id;if(chat===cur)try{localStorage.setItem('chat',chat.id)}catch(e){}}
    const s=await db.from('messages').insert([{chat_id:chat.id,role:'user',content:(sent?(sent.photo?'📷 ':'📄 '+sent.name+': '):'')+text},{chat_id:chat.id,role:'assistant',content:j.text}]);
@@ -182,14 +186,50 @@ $('new').onclick=()=>{try{localStorage.removeItem('chat')}catch(e){}reset()};
 $('menu').onclick=()=>{$('side').hidden=false;loadList()};
 $('about').onclick=()=>alert('Hikmah AI\nAsk • Learn • Explore\n\nHikmah is your personal AI assistant. Ask questions, share photos or files, use your voice, and create PDFs.\n\nPrivacy: Your chats are saved to your account and other users cannot see them. The app owner can access stored data, and your messages and files are processed by Google Gemini to generate replies.\n\nPlease note: AI can make mistakes. Check important health, legal or money matters with an expert.\n\nDeveloped by Mohd Zaid Khan · Version 1.0');
 $('close').onclick=$('close2').onclick=()=>$('side').hidden=true;
-const cfg={speak:'on',voice:'hi-IN',lang:'auto',size:'16px',theme:'light'};
+const cfg={speak:'on',voice:'hi-IN',lang:'auto',size:'16px',theme:'light',tts:'',rate:'1',pitch:'1'};
 try{cfg.voice=localStorage.getItem('voice')||cfg.voice;Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 const applySize=()=>{document.body.style.setProperty('--fs',cfg.size);document.body.classList.toggle('dark',cfg.theme==='dark')};applySize();
-for(const k in cfg){const el=$('s-'+k);el.value=cfg[k];el.onchange=()=>{cfg[k]=el.value;applySize();if(k==='speak'&&el.value==='off'&&tts)tts.cancel();try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}}
+for(const k in cfg){const el=$('s-'+k);el.value=cfg[k];el.onchange=()=>{cfg[k]=el.value;applySize();if(k==='speak'&&el.value==='off')hush();try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}}
 $('set').onclick=()=>{$('side').hidden=true;$('cfg').hidden=false};
 $('find').oninput=()=>{const q=$('find').value.toLowerCase();[...$('list').children].forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))};
 const prefill=t=>{$('menu2').hidden=true;$('q').value=t;$('q').focus()};
 $('mkimg').onclick=()=>prefill('Create image: ');$('mkres').onclick=()=>prefill('Company research: ');
+const AI=[['Kore','Hindi','Hindi Female'],['Puck','Hindi','Hindi Male'],['Aoede','American English','American Female'],['Charon','American English','American Male'],['Leda','British English','British Female'],['Fenrir','British English','British Male'],['Zephyr','Indian English','Indian English Female'],['Orus','Indian English','Indian English Male']];
+let ctx,node,turn=0;
+function hush(){turn++;if(tts)tts.cancel();try{node&&node.stop()}catch(e){}node=null}
+function unlock(){const C=window.AudioContext||window.webkitAudioContext;if(C){ctx=ctx||new C();ctx.resume()}}
+document.addEventListener('click',unlock);
+async function speak(text){
+ hush();const mine=turn;
+ const plain=text.replace(/https?:\/\/\S+/g,'').replace(/\p{Extended_Pictographic}|[*#_`•]/gu,'');
+ if(cfg.tts.startsWith('ai:')){
+  try{
+   unlock();const [,voice,accent]=cfg.tts.split(':');
+   const {data:{session}}=await db.auth.getSession();
+   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({tts:{text:plain.slice(0,600),voice,accent}})});
+   const j=await r.json();if(!r.ok)throw Error(j.error);
+   if(mine!==turn)return;
+   const bin=atob(j.audio),n=bin.length>>1,buf=ctx.createBuffer(1,n,24000),ch=buf.getChannelData(0);
+   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;ch[i]=(v>32767?v-65536:v)/32768}
+   node=ctx.createBufferSource();node.buffer=buf;node.playbackRate.value=+cfg.rate;node.connect(ctx.destination);node.start();
+   return;
+  }catch(e){if(mine!==turn)return;add((e.message||'AI voice failed.')+' Using your phone voice instead.')}
+ }
+ if(!tts)return;
+ const u=new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'').replace(/\p{Extended_Pictographic}|[*#_`•]/gu,''));
+ const v=tts.getVoices().find(v=>v.voiceURI===cfg.tts);u.text=u.text.slice(0,3000);
+ if(v){u.voice=v;u.lang=v.lang}else u.lang=cfg.voice;
+ u.rate=+cfg.rate;u.pitch=+cfg.pitch;tts.speak(u);
+}
+function loadVoices(){
+ const sel=$('s-tts');sel.length=1;
+ AI.forEach(a=>sel.add(new Option('✨ '+a[2],'ai:'+a[0]+':'+a[1])));
+ if(!tts){sel.value=cfg.tts;return}
+ tts.getVoices().filter(v=>/^(hi|en)[-_]/i.test(v.lang)).forEach((v,i)=>sel.add(new Option((/^hi/i.test(v.lang)?'Hindi ':'English ')+(i+1)+': '+v.name,v.voiceURI)));
+ sel.value=cfg.tts;if(sel.selectedIndex<0)sel.value='';
+}
+loadVoices();if(tts)tts.onvoiceschanged=loadVoices;
+$('try').onclick=()=>speak(cfg.voice==='hi-IN'?'Namaste! Main Hikmah hoon. Aapki kya madad karoon?':'Hello! I am Hikmah. How can I help you?');
 $('done').onclick=()=>$('cfg').hidden=true;
 $('wipe').onclick=async()=>{
  if(busy)return alert('Please wait for the current reply to finish.');
@@ -204,7 +244,7 @@ $('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else $('mic').onclick=()=>{
- if(busy)return;if(tts)tts.cancel();
+ if(busy)return;hush();
  const s=new SR();s.lang=cfg.voice;
  s.onresult=e=>ask(e.results[0][0].transcript,true);
  s.onerror=()=>add('Microphone did not work. Please check its permission.');
