@@ -52,6 +52,8 @@ input{border-color:#e3dcc6;background:#fff}
 #side .row .t span{overflow:hidden;text-overflow:ellipsis}#side .row button:last-child{color:#c62828}#side .row .on{background:none}
 .priv{display:flex;gap:12px;align-items:center}.priv i{font-style:normal;font-size:34px;border-right:1px solid #cbbd8f;padding-right:10px}
 .two{display:flex;gap:10px}#side .two button{flex:1;background:#fffdf8;color:#17251f;border-radius:24px;padding:14px 6px;box-shadow:0 2px 10px #0001}
+#cfg{position:fixed;inset:0;background:#0008;z-index:9;display:grid;place-items:center}#cfg>div{background:#faf7ee;border-radius:20px;padding:18px;width:min(90%,340px);display:flex;flex-direction:column;gap:12px;max-height:90%;overflow:auto}#cfg label{display:flex;justify-content:space-between;align-items:center}#cfg select{font:inherit;padding:6px;border-radius:10px}#cfg #wipe{background:#b3261e}
+.m{font-size:var(--fs,16px)}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -63,6 +65,12 @@ input{border-color:#e3dcc6;background:#fff}
 <div id="pre" hidden><img alt="Selected photo"><span></span><button type="button" id="nopic" aria-label="Remove attachment">×</button></div>
 <form id="f" class="app" hidden><button type="button" id="add" aria-label="Add attachment">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">✦</button><button id="send">Send</button><input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden></form>
 <div id="menu2" hidden><button type="button" data-in="cam">📷 Camera</button><button type="button" data-in="file">🖼 Photos</button><button type="button" data-in="doc">📄 Files (PDF, TXT, CSV)</button></div>
+<div id="cfg" hidden><div><b>⚙ Settings</b>
+<label>🔊 Voice replies<select id="s-speak"><option value="on">On</option><option value="off">Off</option></select></label>
+<label>🎙 Voice language<select id="s-voice"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
+<label>🌐 Reply language<select id="s-lang"><option value="auto">Auto</option><option value="English">English</option><option value="Hinglish">Hinglish</option></select></label>
+<label>🔠 Text size<select id="s-size"><option value="14px">Small</option><option value="16px">Medium</option><option value="19px">Large</option></select></label>
+<button id="wipe">🗑 Delete all chats</button><button id="done">Done</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script>
@@ -120,11 +128,11 @@ async function ask(text,voice){
  try{
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Please sign in again.');
-  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx})});
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx,lang:cfg.lang})});
   const j=await r.json();
   if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
   out.textContent=j.text;if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});
-  if(voice&&tts&&chat===cur){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang=vl;tts.speak(u)}
+  if(voice&&cfg.speak==='on'&&tts&&chat===cur){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang=cfg.voice;tts.speak(u)}
   try{
    if(!chat.id){const c=await db.from('chats').insert({title:text.slice(0,40)}).select('id').single();if(c.error)throw c.error;chat.id=c.data.id;if(chat===cur)try{localStorage.setItem('chat',chat.id)}catch(e){}}
    const s=await db.from('messages').insert([{chat_id:chat.id,role:'user',content:(sent?(sent.photo?'📷 ':'📄 '+sent.name+': '):'')+text},{chat_id:chat.id,role:'assistant',content:j.text}]);
@@ -145,15 +153,27 @@ $('new').onclick=()=>{try{localStorage.removeItem('chat')}catch(e){}reset()};
 $('menu').onclick=()=>{$('side').hidden=false;loadList()};
 $('about').onclick=()=>alert('Hikmah AI\nAsk • Learn • Explore\n\nHikmah is your personal AI assistant. Ask questions, share photos or files, use your voice, and create PDFs.\n\nPrivacy: Your chats are saved to your account and other users cannot see them. The app owner can access stored data, and your messages and files are processed by Google Gemini to generate replies.\n\nPlease note: AI can make mistakes. Check important health, legal or money matters with an expert.\n\nDeveloped by Mohd Zaid Khan · Version 1.0');
 $('close').onclick=$('close2').onclick=()=>$('side').hidden=true;
-let vl='hi-IN';try{vl=localStorage.getItem('voice')||vl}catch(e){}
-$('set').onclick=()=>{const next=vl==='hi-IN'?'en-IN':'hi-IN',name=l=>l==='hi-IN'?'Hindi':'English';if(!confirm('Voice language is '+name(vl)+'. Change to '+name(next)+'?'))return;vl=next;try{localStorage.setItem('voice',vl)}catch(e){}};
+const cfg={speak:'on',voice:'hi-IN',lang:'auto',size:'16px'};
+try{cfg.voice=localStorage.getItem('voice')||cfg.voice;Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
+const applySize=()=>document.body.style.setProperty('--fs',cfg.size);applySize();
+for(const k in cfg){const el=$('s-'+k);el.value=cfg[k];el.onchange=()=>{cfg[k]=el.value;applySize();if(k==='speak'&&el.value==='off'&&tts)tts.cancel();try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}}
+$('set').onclick=()=>{$('side').hidden=true;$('cfg').hidden=false};
+$('done').onclick=()=>$('cfg').hidden=true;
+$('wipe').onclick=async()=>{
+ if(busy)return alert('Please wait for the current reply to finish.');
+ if(!confirm('Delete ALL your chats? This cannot be undone.'))return;
+ const r=await db.from('chats').delete().neq('id','00000000-0000-0000-0000-000000000000');
+ if(r.error)return alert('Could not delete the chats. Please try again.');
+ try{localStorage.removeItem('chat')}catch(e){}
+ reset();$('cfg').hidden=true;
+};
 $('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('chat')}catch(e){}location.reload()};
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else $('mic').onclick=()=>{
  if(busy)return;if(tts)tts.cancel();
- const s=new SR();s.lang=vl;
+ const s=new SR();s.lang=cfg.voice;
  s.onresult=e=>ask(e.results[0][0].transcript,true);
  s.onerror=()=>add('Microphone did not work. Please check its permission.');
  s.onend=()=>$('mic').textContent='✦';
