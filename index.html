@@ -25,7 +25,6 @@ function reset(){if(tts)tts.cancel();history=[];$('log').textContent='';add('Nam
 reset();$('new').onclick=reset;
 async function ask(text,voice){
  if(!text||busy)return;
- if(!pass){pass=prompt('App password')||'';if(!pass)return}
  busy=true;$('q').value='';add(text,true);
  const chat=history,out=add('Soch raha hoon…');
  chat.push({role:'user',text});
