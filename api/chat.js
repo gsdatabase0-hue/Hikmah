@@ -1,8 +1,6 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const { password, messages } = req.body || {};
-  if (!process.env.APP_PASSWORD || password !== process.env.APP_PASSWORD)
-    return res.status(401).json({ error: 'Galat password' });
   if (!Array.isArray(messages)) return res.status(400).json({ error: 'Messages nahi mile' });
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
