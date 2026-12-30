@@ -13,16 +13,34 @@ export default async function handler(req, res) {
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const last = String(messages[messages.length - 1]?.text || '');
   const pdfRule = /\bpdf\b/i.test(last) ? ' The app adds a Download PDF button under your reply. Write only the complete document, with a title and headings, in plain text without markdown or emojis, in English or Hinglish (Latin letters only). It may be long. Never say you cannot create PDF files.' : '';
+  const lastMsg = messages[messages.length - 1] || {};
+  if (!lastMsg.file && /^create image:|\b(image|picture|photo|tasveer)\b.{0,40}\b(bana|banao|generate)|\b(generate|create|make)\b.{0,30}\b(image|picture)\b/i.test(last)) {
+    const g = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: last }] }] })
+    });
+    const d = await g.json().catch(() => ({}));
+    const img = d.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+    if (!img) return res.status(502).json({ error: g.status === 429 || g.status === 403 ? 'Image generation is unavailable: it needs billing enabled on your Google API key.' : 'The image could not be generated. Please try a different description.' });
+    return res.status(200).json({ image: img.data, mime: img.mimeType });
+  }
+  const research = /\b(company|research)\b/i.test(last);
+  const researchRule = research ? ' Search the web. Give company overview, products or services, official website, headquarters and recent developments only if the sources support them. Mark anything uncertain. Never invent details.' : '';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({
-      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule }] },
+      ...(research ? { tools: [{ google_search: {} }] } : {}),
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule }] },
       contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.file ? [{ inline_data: { mime_type: ['image/jpeg', 'application/pdf'].includes(m.file.mime) ? m.file.mime : 'text/plain', data: String(m.file.data) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
     })
   });
   const data = await r.json();
   const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+  if (research && (r.status === 429 || r.status === 403)) return res.status(502).json({ error: 'Company research is unavailable: web search needs billing on your Google API key, or the limit is used up.' });
   if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'No response received. Please try again.' });
-    res.status(200).json({ text: text.replace(/\*\*/g, '') });
+    const links = (data.candidates?.[0]?.groundingMetadata?.groundingChunks || []).filter(c => c.web?.uri).slice(0, 6).map(c => `• ${c.web.title || 'Source'}: ${c.web.uri}`);
+    const note = !research ? '' : links.length ? '\n\n**Sources**\n' + links.join('\n') : '\n\nNote: no web sources were returned, so treat this information as unverified.';
+    res.status(200).json({ text: text + note });
 }
