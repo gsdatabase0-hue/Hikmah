@@ -14,5 +14,5 @@ export default async function handler(req, res) {
   const data = await r.json();
   const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
   if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'Jawab nahi mila' });
-  res.status(200).json({ text });
+    res.status(200).json({ text: text.replace(/\*\*/g, '') });
 }
