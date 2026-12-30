@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="hi-Latn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f6e5a">
+<title>Hikmah</title><link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px/1.5 system-ui,sans-serif;background:#f7f7f5;color:#1c1c1a;display:flex;flex-direction:column}
+header,form{display:flex;gap:8px;padding:10px;align-items:center}header{justify-content:space-between;border-bottom:1px solid #ddd}
+#log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:9px 13px;border-radius:14px;background:#fff;border:1px solid #ddd;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.u{align-self:flex-end;background:#0f6e5a;color:#fff}
+input{flex:1;min-width:0;padding:10px;border:1px solid #ccc;border-radius:12px;font:inherit}
+button{padding:10px 12px;border:0;border-radius:12px;background:#0f6e5a;color:#fff;font:inherit}
+</style></head><body>
+<header><strong>Hikmah</strong><button id="new">Nayi chat</button></header>
+<div id="log"></div>
+<form id="f"><input id="q" placeholder="Kuch bhi poochiye…" autocomplete="off"><button type="button" id="mic">🎤</button><button id="send">Bhejein</button></form>
+<script>
+const $=id=>document.getElementById(id),tts=window.speechSynthesis;
+let history=[],busy=false,pass='';
+try{pass=localStorage.getItem('pass')||''}catch(e){}
+function add(t,me){const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+function reset(){if(tts)tts.cancel();history=[];$('log').textContent='';add('Namaste Zaid! Bejhijhak poochiye.')}
+reset();$('new').onclick=reset;
+async function ask(text,voice){
+ if(!text||busy)return;
+ if(!pass){pass=prompt('App password')||'';if(!pass)return}
+ busy=true;$('q').value='';add(text,true);
+ const chat=history,out=add('Soch raha hoon…');
+ chat.push({role:'user',text});
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pass,messages:chat.slice(-19)})});
+  const j=await r.json();
+  if(r.status===401){pass='';try{localStorage.removeItem('pass')}catch(e){}}
+  if(!r.ok)throw Error(j.error);
+  try{localStorage.setItem('pass',pass)}catch(e){}
+  chat.push({role:'model',text:j.text});out.textContent=j.text;
+  if(voice&&tts&&chat===history){tts.cancel();const u=new SpeechSynthesisUtterance(j.text.replace(/[*#_`]/g,''));u.lang='hi-IN';tts.speak(u)}
+ }catch(e){chat.pop();out.textContent='Error: '+e.message;$('q').value=text}
+ busy=false;
+}
+$('f').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('mic').hidden=true;
+else $('mic').onclick=()=>{
+ if(busy)return;if(tts)tts.cancel();
+ const s=new SR();s.lang='hi-IN';
+ s.onresult=e=>ask(e.results[0][0].transcript,true);
+ s.onerror=()=>add('Mic nahi chala. Permission check karein.');
+ s.onend=()=>$('mic').textContent='🎤';
+ $('mic').textContent='⏺';s.start();
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
