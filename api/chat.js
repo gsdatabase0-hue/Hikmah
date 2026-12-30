@@ -7,7 +7,8 @@ export default async function handler(req, res) {
     headers: { apikey: 'sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L', Authorization: auth }
   });
   if (!who.ok) return res.status(401).json({ error: 'Please sign in again.' });
-  const { messages } = req.body || {};
+  const { messages, lang } = req.body || {};
+  const langRule = ['English', 'Hinglish'].includes(lang) ? ` Always reply in ${lang}${lang === 'Hinglish' ? ' (Hindi in Latin letters)' : ''}.` : '';
   if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
   const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const last = String(messages[messages.length - 1]?.text || '');
@@ -16,7 +17,7 @@ export default async function handler(req, res) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({
-      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + pdfRule }] },
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule }] },
       contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.file ? [{ inline_data: { mime_type: ['image/jpeg', 'application/pdf'].includes(m.file.mime) ? m.file.mime : 'text/plain', data: String(m.file.data) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
     })
   });
