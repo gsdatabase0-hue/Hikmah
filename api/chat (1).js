@@ -1,0 +1,25 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Only POST requests are allowed.' });
+  // Only signed-in users may use the Gemini quota
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Please sign in.' });
+  const who = await fetch('https://mzkziqefoaclurdyjxwh.supabase.co/auth/v1/user', {
+    headers: { apikey: 'sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L', Authorization: auth }
+  });
+  if (!who.ok) return res.status(401).json({ error: 'Please sign in again.' });
+  const { messages } = req.body || {};
+  if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
+  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' }] },
+      contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.img ? [{ inline_data: { mime_type: 'image/jpeg', data: String(m.img) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
+    })
+  });
+  const data = await r.json();
+  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
+  if (!r.ok || !text) return res.status(502).json({ error: data.error?.message || 'No response received. Please try again.' });
+    res.status(200).json({ text: text.replace(/\*\*/g, '') });
+}
