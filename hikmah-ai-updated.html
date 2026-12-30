@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Hikmah AI</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--panel:#fff;--panel2:#edf1f7;--text:#172033;--muted:#68758b;--line:#e1e7f0;--brand:#246bfe;--brand2:#7657f6;--user:#e5edff;--shadow:0 12px 34px #17203312;--fs:16px}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:var(--fs)/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--brand);color:#fff;font-weight:650;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.04)}button:active{transform:scale(.98)}button:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--panel);color:var(--text);outline:none}input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px #246bfe1c}
+[hidden]{display:none!important}.app{display:flex}.muted{color:var(--muted)}.small{font-size:12px}.icon-btn{display:grid;place-items:center;width:42px;height:42px;padding:0;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:13px;flex:none}.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:white}.subtle{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+#auth{min-height:100%;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 15% 10%,#dce8ff 0,transparent 40%),radial-gradient(ellipse at 85% 90%,#e7e0ff 0,transparent 38%),var(--bg)}
+.auth-card{width:min(100%,410px);background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:30px;box-shadow:var(--shadow)}.logo{display:flex;align-items:center;gap:11px}.logo-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:white;font-size:24px;box-shadow:0 8px 18px #246bfe35}.logo strong{font-size:23px;letter-spacing:-.6px}.auth-card h1{font-size:27px;line-height:1.2;margin:26px 0 8px;letter-spacing:-.8px}.auth-card p{margin:0 0 20px;color:var(--muted)}.auth-card input{width:100%;margin:6px 0}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.auth-actions button{padding:12px 8px}.status{min-height:24px;margin-top:12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#shell{height:100%;min-height:0}.sidebar{width:286px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:17px 13px;gap:16px;z-index:10}.sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}.sidebar-head .logo-mark{width:38px;height:38px;border-radius:13px;font-size:20px}.sidebar-head .logo strong{font-size:19px}.new-chat{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px}.search-wrap{position:relative}.search-wrap input{width:100%;padding-left:37px;background:var(--bg)}.search-wrap span{position:absolute;left:12px;top:9px;color:var(--muted)}.section-label{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);padding:0 9px}.chat-list{overflow:auto;flex:1;display:flex;flex-direction:column;gap:5px}.chat-row{display:flex;align-items:center;gap:4px;padding:4px;border-radius:13px}.chat-row.active{background:#eaf0ff}.chat-row .open-chat{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;color:var(--text);font-weight:500;padding:9px 8px}.chat-row .mini{width:32px;height:32px;padding:0;border-radius:9px;background:transparent;color:var(--muted)}.chat-row .mini:hover{background:var(--panel2);color:var(--text)}.side-bottom{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.privacy{display:flex;align-items:center;gap:10px;padding:12px;border-radius:15px;background:linear-gradient(135deg,#edf4ff,#f2efff);font-size:12px;color:#4c5d7c}.privacy b{display:block;color:#263b61;font-size:13px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;position:relative}.topbar{height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);gap:12px}.top-left{display:flex;align-items:center;gap:11px}.top-left h2{font-size:16px;margin:0}.top-left p{font-size:12px;color:var(--muted);margin:0}.top-actions{display:flex;gap:8px;align-items:center}.top-actions .subtle{padding:9px 12px}
+#log{flex:1;overflow:auto;padding:26px max(18px,calc((100% - 850px)/2));display:flex;flex-direction:column;gap:19px;scroll-behavior:smooth}.welcome{max-width:680px;margin:auto;text-align:center;padding:24px 0 38px}.welcome-orb{margin:0 auto 18px;width:76px;height:76px;border-radius:25px;background:linear-gradient(140deg,#246bfe,#7657f6);display:grid;place-items:center;color:white;font-size:38px;box-shadow:0 18px 35px #7657f633}.welcome h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.5px;margin:0 0 10px}.welcome p{color:var(--muted);margin:0 auto 22px;max-width:480px}.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}.suggestion{background:var(--panel);border:1px solid var(--line);color:var(--text);font-weight:500;text-align:left;padding:14px;border-radius:16px;box-shadow:0 3px 12px #17203306}.suggestion b{display:block;font-size:14px;margin-bottom:3px}.suggestion span{display:block;color:var(--muted);font-size:12px}
+.message{display:flex;gap:11px;max-width:100%;align-items:flex-start}.avatar{width:34px;height:34px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:17px;background:linear-gradient(135deg,#246bfe,#7657f6);color:white}.message.user{flex-direction:row-reverse}.message.user .avatar{background:#dce6ff;color:#234eaf}.bubble-wrap{min-width:0;max-width:min(780px,calc(100% - 45px))}.bubble{padding:13px 16px;border-radius:5px 18px 18px 18px;background:var(--panel);border:1px solid var(--line);box-shadow:0 3px 12px #17203307;overflow-wrap:anywhere;white-space:pre-wrap}.user .bubble{background:var(--user);border-color:#d4e0ff;border-radius:18px 5px 18px 18px}.bubble a{color:var(--brand);word-break:break-all}.bubble img{max-width:100%;height:auto;border-radius:12px;display:block;margin:6px 0}.msg-time{font-size:11px;color:var(--muted);margin:5px 3px 0}.user .msg-time{text-align:right}.message-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.message-actions button{font-size:12px;padding:5px 9px;background:var(--panel2);color:var(--muted);font-weight:600}.message-actions button:hover{color:var(--text)}.typing{display:flex;gap:5px;padding:5px 0}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:pulse 1s infinite alternate}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes pulse{to{opacity:.25;transform:translateY(-3px)}}
+.composer-area{padding:10px 20px 18px;background:linear-gradient(0deg,var(--bg) 70%,transparent)}.attachment-preview{max-width:850px;margin:0 auto 8px;display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);padding:8px 10px;border-radius:13px}.attachment-preview img{width:42px;height:42px;object-fit:cover;border-radius:8px}.attachment-preview span{flex:1;overflow-wrap:anywhere;font-size:13px}.composer{max-width:850px;margin:auto;display:flex;align-items:flex-end;gap:8px;padding:9px;border-radius:22px;background:var(--panel);border:1px solid #dbe2ed;box-shadow:0 8px 30px #17203310}.composer textarea{flex:1;resize:none;border:0;box-shadow:none;background:transparent;max-height:180px;min-height:42px;padding:10px 7px;border-radius:12px}.composer textarea:focus{box-shadow:none}.composer .icon-btn{width:42px;height:42px}.ai-action{background:linear-gradient(135deg,var(--brand),var(--brand2));color:white;border:0;font-size:20px}.send-btn{height:42px;min-width:42px;padding:0 12px}.composer-note{text-align:center;font-size:11px;color:var(--muted);margin:9px 0 0}.tools-menu{position:absolute;bottom:88px;left:20px;z-index:5;width:225px;padding:8px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;display:grid;gap:4px}.tools-menu button{background:transparent;color:var(--text);text-align:left;font-weight:500;padding:10px}.tools-menu button:hover{background:var(--panel2)}
+.overlay{position:fixed;inset:0;background:#10182766;z-index:30;display:grid;place-items:center;padding:16px}.modal{width:min(100%,430px);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}.modal h3{margin:0 0 16px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:13px 0}.setting-row select{max-width:58%}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.danger{background:#fff0ef;color:#b42318}.toast{position:fixed;bottom:105px;left:50%;transform:translateX(-50%);background:#172033;color:white;padding:10px 15px;border-radius:12px;z-index:40;font-size:13px;box-shadow:var(--shadow)}
+body.dark{color-scheme:dark;--bg:#0d1420;--panel:#151f2e;--panel2:#202c3d;--text:#e8eef8;--muted:#9baac0;--line:#2b394c;--user:#1b3154;--shadow:0 12px 34px #0003}body.dark .chat-row.active{background:#1e3150}body.dark .privacy{background:#1a2a3d;color:#b8c9e4}body.dark .privacy b{color:#e1eaff}body.dark .user .bubble{border-color:#29456f}body.dark .composer{border-color:#2b394c}body.dark #auth{background:radial-gradient(ellipse at 15% 10%,#1a2a49 0,transparent 40%),radial-gradient(ellipse at 85% 90%,#2a2149 0,transparent 38%),var(--bg)}
+@media(max-width:760px){#shell{height:100dvh}.sidebar{position:fixed;inset:0 auto 0 0;width:min(86vw,310px);box-shadow:20px 0 50px #0002}.sidebar.closed{display:none}.topbar{height:62px;padding:0 12px}.top-actions .label{display:none}#log{padding:18px 13px}.composer-area{padding:8px 9px 12px}.suggestions{grid-template-columns:1fr}.welcome{padding:15px 0 25px}.welcome h1{font-size:30px}.bubble-wrap{max-width:calc(100% - 42px)}.composer{gap:5px;padding:7px;border-radius:18px}.composer .icon-btn{width:39px;height:39px}.send-btn{height:39px;min-width:39px}.tools-menu{left:10px;bottom:82px}.top-actions{gap:5px}.top-actions .subtle{padding:8px}.auth-card{padding:24px}}
+</style>
+</head>
+<body>
+<section id="auth">
+  <div class="auth-card">
+    <div class="logo"><div class="logo-mark">✦</div><strong>Hikmah AI</strong></div>
+    <h1>Your ideas, made clearer.</h1><p>Sign in to chat, explore ideas, research companies, and create useful documents.</p>
+    <input id="email" type="email" placeholder="Email address" autocomplete="email">
+    <input id="pw" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password">
+    <div class="auth-actions"><button id="in" class="primary">Sign in</button><button id="up" class="subtle">Create account</button></div>
+    <div id="authmsg" class="status" role="status"></div>
+    <div class="small muted">Use a strong password. Never share your sign-in details.</div>
+  </div>
+</section>
+<div id="shell" class="app" hidden>
+  <aside id="side" class="sidebar">
+    <div class="sidebar-head">
+      <div class="logo"><div class="logo-mark">✦</div><strong>Hikmah AI</strong></div>
+      <button id="closeSide" class="icon-btn" aria-label="Close sidebar">×</button>
+    </div>
+    <button id="new" class="new-chat primary"><span>＋</span> New chat</button>
+    <div class="search-wrap"><span>⌕</span><input id="find" placeholder="Search conversations..." aria-label="Search conversations"></div>
+    <div class="section-label">Recent conversations</div>
+    <div id="list" class="chat-list"></div>
+    <div class="side-bottom">
+      <div class="privacy"><span style="font-size:23px">◈</span><div><b>Privacy matters</b>Use your account securely. Review data policies for your deployment.</div></div>
+      <button id="settings" class="subtle">⚙ Settings</button>
+      <button id="about" class="subtle">ⓘ About Hikmah</button>
+      <button id="out" class="subtle">↪ Sign out</button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left"><button id="menu" class="icon-btn" aria-label="Open sidebar">☰</button><div><h2 id="chatTitle">New conversation</h2><p>Ask • Learn • Explore</p></div></div>
+      <div class="top-actions"><button id="researchTop" class="subtle"><span>⌕</span> <span class="label">Research</span></button><button id="imageTop" class="subtle"><span>✧</span> <span class="label">Create image</span></button></div>
+    </header>
+    <div id="log" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <div class="welcome-orb">✦</div><h1>What can I help with?</h1><p>Ask a question, explore a new idea, or turn a task into a clear next step.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Help me understand a difficult topic step by step."><b>✧ Learn something</b><span>Explain a topic clearly, step by step</span></button>
+          <button class="suggestion" data-prompt="Company research: Research a company, its business, products, leadership, and recent news. Include sources and dates."><b>⌕ Research a company</b><span>Find company information and sources</span></button>
+          <button class="suggestion" data-prompt="Create image: A minimal, premium abstract illustration in deep navy, teal, and soft violet, no text."><b>▧ Create an image</b><span>Describe a visual and create it</span></button>
+          <button class="suggestion" data-prompt="Help me write a professional email. Ask me only for essential missing details."><b>✎ Write something</b><span>Draft, improve, or organize your writing</span></button>
+        </div>
+      </div>
+    </div>
+    <div id="toolsMenu" class="tools-menu" hidden>
+      <button data-file="photo">▧ Attach a photo</button><button data-file="camera">◎ Take a photo</button><button data-file="doc">▤ Attach PDF or text file</button>
+      <button id="menuImage">✧ Create an image</button><button id="menuResearch">⌕ Research a company / web</button>
+    </div>
+    <div id="attachment" class="attachment-preview" hidden><img id="attImage" alt="Attachment preview" hidden><span id="attName"></span><button id="removeAtt" class="icon-btn" aria-label="Remove attachment">×</button></div>
+    <div class="composer-area">
+      <form id="form" class="composer">
+        <button id="add" type="button" class="icon-btn" aria-label="Open attachments">＋</button>
+        <textarea id="q" rows="1" placeholder="Message Hikmah AI..." aria-label="Message" autocomplete="off"></textarea>
+        <button id="voice" type="button" class="icon-btn ai-action" aria-label="Voice input" title="Voice input">✦</button>
+        <button id="send" class="send-btn primary" aria-label="Send message">↑</button>
+        <input id="photo" type="file" accept="image/*" hidden><input id="camera" type="file" accept="image/*" capture="environment" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden>
+      </form>
+      <div class="composer-note">Hikmah AI can make mistakes. Verify important information and sources.</div>
+    </div>
+  </main>
+</div>
+<div id="cfg" class="overlay" hidden><div class="modal"><h3>Settings</h3>
+  <label class="setting-row">Reply language<select id="s-lang"><option value="auto">Automatic</option><option value="English">English</option><option value="Hinglish">Hinglish</option><option value="Hindi">Hindi</option></select></label>
+  <label class="setting-row">Theme<select id="s-theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="setting-row">Text size<select id="s-size"><option value="14px">Small</option><option value="16px">Medium</option><option value="19px">Large</option></select></label>
+  <label class="setting-row">Read replies aloud<select id="s-speak"><option value="off">Off</option><option value="on">On</option></select></label>
+  <label class="setting-row">Voice language<select id="s-voice"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option></select></label>
+  <label class="setting-row">Speech speed<select id="s-rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select></label>
+  <button id="wipe" class="danger" style="width:100%;margin-top:10px">Delete all my chats</button>
+  <div class="modal-actions"><button id="done" class="subtle">Close</button></div>
+</div></div>
+<div id="toast" class="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SUPABASE_URL='https://mzkziqefoaclurdyjxwh.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_uB_OxjJiiwAUSXqrY7k6qQ_hWI4jl5L';
+const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let current={id:null,msgs:[]},busy=false,attachment=null,toastTimer=null;
+const cfg={lang:'auto',theme:'light',size:'16px',speak:'off',voice:'en-IN',rate:'1'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('hikmah-settings')||'{}'))}catch(_){}
+function notify(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
+function saveCfg(){try{localStorage.setItem('hikmah-settings',JSON.stringify(cfg))}catch(_){}}
+function applyCfg(){document.body.classList.toggle('dark',cfg.theme==='dark');document.documentElement.style.setProperty('--fs',cfg.size);for(const k of Object.keys(cfg)){const el=$('s-'+k);if(el)el.value=cfg[k]}}
+applyCfg();
+for(const k of Object.keys(cfg)){const el=$('s-'+k);if(el)el.onchange=()=>{cfg[k]=el.value;saveCfg();applyCfg();if(k==='s-speak'&&cfg.speak==='off'&&speechSynthesis)speechSynthesis.cancel()}}
+function timeLabel(time){try{return new Date(time||Date.now()).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(_){return ''}}
+function scrollBottom(){$('log').scrollTop=$('log').scrollHeight}
+function clearWelcome(){const w=$('welcome');if(w)w.remove()}
+function safeLinkify(container,text){
+ const re=/(https?:\/\/[^\s<>"')\]]+)/g;let last=0,m;
+ while((m=re.exec(text))){if(m.index>last)container.append(document.createTextNode(text.slice(last,m.index)));const a=document.createElement('a');a.href=m[0];a.textContent=m[0];a.target='_blank';a.rel='noopener noreferrer';container.append(a);last=re.lastIndex}
+ if(last<text.length)container.append(document.createTextNode(text.slice(last)));
+}
+function formatText(container,text){
+ container.textContent='';
+ // Simple safe markdown subset: headings, bold, bullets, links; never interpret model HTML.
+ const lines=String(text??'').split('\n');
+ lines.forEach((line,i)=>{
+  if(i)container.append(document.createElement('br'));
+  const match=line.match(/^\s{0,3}(#{1,4})\s+(.*)$/);
+  if(match){const h=document.createElement('strong');h.textContent=match[2];container.append(h);return}
+  const bullet=line.match(/^\s*(?:[-*]|\u2022)\s+(.*)$/);
+  if(bullet){container.append(document.createTextNode('• '));line=bullet[1]}
+  const parts=line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  parts.forEach(p=>{if(p.startsWith('**')&&p.endsWith('**')){const b=document.createElement('strong');b.textContent=p.slice(2,-2);container.append(b)}else if(p.startsWith('`')&&p.endsWith('`')){const c=document.createElement('code');c.textContent=p.slice(1,-1);container.append(c)}else safeLinkify(container,p)});
+ });
+}
+function addMessage(text,role='assistant',time=Date.now(),opts={}){
+ clearWelcome();const row=document.createElement('article');row.className='message '+(role==='user'?'user':'assistant');
+ const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=role==='user'?'●':'✦';avatar.setAttribute('aria-hidden','true');
+ const wrap=document.createElement('div');wrap.className='bubble-wrap';const bubble=document.createElement('div');bubble.className='bubble';
+ if(opts.imageUrl){const img=document.createElement('img');img.src=opts.imageUrl;img.alt='Generated image';bubble.append(img);const link=document.createElement('a');link.href=opts.imageUrl;link.download='hikmah-image.png';link.textContent='Download image';bubble.append(document.createElement('br'),link);if(text){bubble.append(document.createElement('br'));formatTextInto(bubble,text)}}
+ else formatText(bubble,text);
+ const timeEl=document.createElement('div');timeEl.className='msg-time';timeEl.textContent=timeLabel(time);
+ wrap.append(bubble,timeEl);
+ if(role!=='user'&&!opts.typing){
+  const actions=document.createElement('div');actions.className='message-actions';
+  const copy=document.createElement('button');copy.textContent='Copy';copy.onclick=async()=>{try{await navigator.clipboard.writeText(text||'');copy.textContent='Copied ✓';setTimeout(()=>copy.textContent='Copy',1300)}catch(_){notify('Copy is unavailable in this browser.') }};actions.append(copy);
+  const share=document.createElement('button');share.textContent='Share';share.onclick=async()=>{try{if(navigator.share)await navigator.share({text:text||''});else{await navigator.clipboard.writeText(text||'');notify('Copied. You can paste it to share.')}}catch(e){if(e.name!=='AbortError')notify('Could not share this reply.')}};actions.append(share);
+  if(/\bpdf\b/i.test(text||'')){const pdf=document.createElement('button');pdf.textContent='Download PDF';pdf.onclick=()=>makePdf(text);actions.append(pdf)}
+  wrap.append(actions);
+ }
+ row.append(avatar,wrap);$('log').append(row);scrollBottom();return {row,bubble,wrap};
+}
+function formatTextInto(container,text){const p=document.createElement('div');formatText(p,text);container.append(p)}
+function makePdf(text){
+ if(!window.jspdf){notify('PDF library did not load. Check your internet connection.');return}
+ if(/[\u0900-\u097F\u0600-\u06FF]/.test(text)){notify('This PDF export currently supports English text.');return}
+ try{const d=new jspdf.jsPDF({unit:'mm',format:'a4'});d.setFont('helvetica');d.setFontSize(11);const clean=String(text).replace(/₹/g,'Rs. ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[*`]/g,'');let y=20;for(const line of d.splitTextToSize(clean,170)){if(y>277){d.addPage();y=20}d.text(line,20,y);y+=6}d.save('hikmah-document.pdf')}catch(_){notify('Could not create PDF.')}
+}
+function showTyping(){const x=addMessage('', 'assistant',Date.now(),{typing:true});x.bubble.innerHTML='<div class="typing" aria-label="Hikmah is thinking"><i></i><i></i><i></i></div>';return x}
+function resetChat(){current={id:null,msgs:[]};$('log').innerHTML='';$('log').append(Object.assign(document.createElement('div'),{id:'welcome',className:'welcome',innerHTML:'<div class="welcome-orb">✦</div><h1>What can I help with?</h1><p>Ask a question, explore a new idea, or turn a task into a clear next step.</p><div class="suggestions"><button class="suggestion" data-prompt="Help me understand a difficult topic step by step."><b>✧ Learn something</b><span>Explain a topic clearly, step by step</span></button><button class="suggestion" data-prompt="Company research: Research a company, its business, products, leadership, and recent news. Include sources and dates."><b>⌕ Research a company</b><span>Find company information and sources</span></button><button class="suggestion" data-prompt="Create image: A minimal, premium abstract illustration in deep navy, teal, and soft violet, no text."><b>▧ Create an image</b><span>Describe a visual and create it</span></button><button class="suggestion" data-prompt="Help me write a professional email. Ask me only for essential missing details."><b>✎ Write something</b><span>Draft, improve, or organize your writing</span></button></div>'}));$('chatTitle').textContent='New conversation';$('side').classList.add('closed');$('toolsMenu').hidden=true;attachment=null;renderAttachment()}
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-prompt]');if(b){$('q').value=b.dataset.prompt;$('q').focus();autoResize()}});
+function renderAttachment(){$('attachment').hidden=!attachment;if(!attachment)return;$('attImage').hidden=!attachment.photo;if(attachment.photo)$('attImage').src=attachment.preview;$('attName').textContent=attachment.photo?'Photo attached':attachment.name}
+$('removeAtt').onclick=()=>{attachment=null;renderAttachment()};
+function setAttachment(file,photo=false){
+ if(!file)return;
+ if(!photo&&file.size>3*1024*1024){notify('Files must be smaller than 3 MB.');return}
+ if(photo){const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',.82).split(',')[1];attachment={photo:true,name:file.name||'photo.jpg',mime:'image/jpeg',data,preview:c.toDataURL('image/jpeg',.72)};URL.revokeObjectURL(url);renderAttachment()};img.onerror=()=>{URL.revokeObjectURL(url);notify('Could not open this image.')};img.src=url;return}
+ if(!/\.(pdf|txt|csv|md)$/i.test(file.name)){notify('Supported files: PDF, TXT, CSV, MD.');return}
+ const reader=new FileReader();reader.onload=()=>{attachment={photo:false,name:file.name,mime:/\.pdf$/i.test(file.name)?'application/pdf':'text/plain',data:String(reader.result).split(',')[1]};renderAttachment()};reader.onerror=()=>notify('Could not read this file.');reader.readAsDataURL(file);
+}
+$('photo').onchange=function(){setAttachment(this.files[0],true);this.value=''};$('camera').onchange=function(){setAttachment(this.files[0],true);this.value=''};$('doc').onchange=function(){setAttachment(this.files[0],false);this.value=''};
+$('add').onclick=()=>{$('toolsMenu').hidden=!$('toolsMenu').hidden};
+document.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>{$('toolsMenu').hidden=true;$(b.dataset.file).click()});
+function promptMode(prefix){$('toolsMenu').hidden=true;$('q').value=prefix;$('q').focus();autoResize()}
+$('menuImage').onclick=$('imageTop').onclick=()=>promptMode('Create image: ');
+$('menuResearch').onclick=$('researchTop').onclick=()=>promptMode('Company research / web search: ');
+function autoResize(){const q=$('q');q.style.height='auto';q.style.height=Math.min(q.scrollHeight,180)+'px'}
+$('q').addEventListener('input',autoResize);$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('form').requestSubmit()}});
+function isImageRequest(t){return /^\s*(create image|generate image|make an image)\s*:/i.test(t)}
+function isResearchRequest(t){return /^\s*(company research|research company|web search|search the web|company research\s*\/\s*web search)\s*:/i.test(t)}
+function makeContext(chat,msg){let list=[...(chat.msgs||[]),msg].slice(-18);if(list.length&&list[0].role!=='user')list=list.slice(1);let usedFile=false;return list.map(m=>{const x={role:m.role,text:m.text};if(m.file&&!usedFile){x.file=m.file;usedFile=true}return x})}
+async function ask(raw){
+ const text=String(raw||'').trim();if((!text&&!attachment)||busy)return;
+ const messageText=text||(attachment?.photo?'What is in this photo? Please describe it.':'Please summarize the attached file.');
+ const sentAttachment=attachment;attachment=null;renderAttachment();$('q').value='';autoResize();$('toolsMenu').hidden=true;busy=true;$('send').disabled=true;
+ const chat=current;addMessage(messageText,'user');const thinking=showTyping();
+ const userMsg={role:'user',text:messageText};if(sentAttachment)userMsg.file={mime:sentAttachment.mime,data:sentAttachment.data,name:sentAttachment.name};
+ try{
+  if(!db)throw new Error('Authentication service did not load. Refresh and try again.');
+  const {data:{session},error:sessionError}=await db.auth.getSession();if(sessionError||!session)throw new Error('Your session expired. Please sign in again.');
+  const messages=makeContext(chat,userMsg);
+  // Keep the established backend contract. Image generation and live research must be implemented server-side.
+  const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},body:JSON.stringify({messages,lang:cfg.lang})});
+  let result;try{result=await response.json()}catch(_){throw new Error('The server returned an invalid response.')}
+  if(!response.ok)throw new Error(result.error||'The request failed. Please try again.');
+  thinking.row.remove();
+  let answer=String(result.text||'');
+  if(result.image){const mime=result.mime||'image/png';const url=result.image.startsWith('data:')?result.image:'data:'+mime+';base64,'+result.image;addMessage(answer,'assistant',Date.now(),{imageUrl:url});answer=answer||'(Image generated.)'}
+  else addMessage(answer||'The assistant returned an empty reply.','assistant');
+  chat.msgs.push(userMsg,{role:'assistant',text:answer});
+  if(cfg.speak==='on'&&answer)speak(answer);
+  try{
+   if(!chat.id){const title=messageText.replace(/\s+/g,' ').slice(0,55)||'New chat';const created=await db.from('chats').insert({title}).select('id').single();if(created.error)throw created.error;chat.id=created.data.id}
+   const saved=await db.from('messages').insert([{chat_id:chat.id,role:'user',content:(sentAttachment?(sentAttachment.photo?'[Photo attached] ':'[File: '+sentAttachment.name+'] '):'')+messageText},{chat_id:chat.id,role:'assistant',content:answer}]);
+   if(saved.error)throw saved.error;
+   if(chat===current)$('chatTitle').textContent=messageText.slice(0,42);
+   await loadChats();
+  }catch(err){notify('Reply received, but chat history could not be saved. Check database policies.')}
+ }catch(err){thinking.row.remove();addMessage('Error: '+(err.message||'Something went wrong.'),'assistant');$('q').value=text;if(sentAttachment){attachment=sentAttachment;renderAttachment()}}
+ finally{busy=false;$('send').disabled=false;$('q').focus()}
+}
+$('form').onsubmit=e=>{e.preventDefault();ask($('q').value)};
+$('new').onclick=()=>{resetChat();try{localStorage.removeItem('hikmah-current-chat')}catch(_){}};
+$('menu').onclick=()=>$('side').classList.toggle('closed');$('closeSide').onclick=()=>$('side').classList.add('closed');
+$('settings').onclick=()=>$('cfg').hidden=false;$('done').onclick=()=>$('cfg').hidden=true;$('cfg').addEventListener('click',e=>{if(e.target===$('cfg'))$('cfg').hidden=true});
+$('about').onclick=()=>alert('Hikmah AI\nAsk • Learn • Explore\n\nYour personal AI assistant for conversations, files, image generation, and company research.\n\nPrivacy note: chat messages and files are sent to your configured backend and AI provider. The app owner and service providers may process data according to their policies. Do not submit passwords, payment details, or highly sensitive information.\n\nAI answers may be inaccurate; verify important claims and sources.');
+$('out').onclick=async()=>{if(!db)return;const {error}=await db.auth.signOut();if(error)notify('Could not sign out.');else{try{localStorage.removeItem('hikmah-current-chat')}catch(_){}location.reload()}};
+$('wipe').onclick=async()=>{if(busy)return notify('Wait until the current reply finishes.');if(!confirm('Delete all your chats? This cannot be undone.'))return;const {data:{session}}=await db.auth.getSession();if(!session)return notify('Please sign in again.');const {error}=await db.from('chats').delete().not('id','is',null);if(error)return notify('Could not delete chats. Check database permissions.');current={id:null,msgs:[]};resetChat();$('cfg').hidden=true;await loadChats();notify('Your chats were deleted.')};
+async function loadChats(){
+ if(!db)return;const {data:{session}}=await db.auth.getSession();if(!session)return;
+ const {data,error}=await db.from('chats').select('id,title,created_at').order('created_at',{ascending:false}).limit(100);
+ $('list').innerHTML='';if(error){$('list').textContent='Could not load conversations.';return}
+ for(const c of data||[]){const row=document.createElement('div');row.className='chat-row'+(c.id===current.id?' active':'');row.dataset.title=(c.title||'').toLowerCase();
+  const open=document.createElement('button');open.className='open-chat';open.textContent=c.title||'Untitled chat';open.title=c.title||'';open.onclick=()=>openChat(c.id);
+  const rename=document.createElement('button');rename.className='mini';rename.textContent='✎';rename.title='Rename chat';rename.setAttribute('aria-label','Rename chat');rename.onclick=async()=>{const value=prompt('Rename conversation',c.title||'');if(!value?.trim())return;const {error}=await db.from('chats').update({title:value.trim().slice(0,80)}).eq('id',c.id);if(error)notify('Rename failed.');else loadChats()};
+  const del=document.createElement('button');del.className='mini';del.textContent='×';del.title='Delete chat';del.setAttribute('aria-label','Delete chat');del.onclick=async()=>{if(!confirm('Delete this conversation?'))return;const {error}=await db.from('chats').delete().eq('id',c.id);if(error){notify('Delete failed.');return}if(current.id===c.id)resetChat();await loadChats()};
+  row.append(open,rename,del);$('list').append(row)
+ }
+ filterChats();
+}
+$('find').oninput=filterChats;function filterChats(){const term=$('find').value.toLowerCase();[...$('list').children].forEach(r=>r.hidden=!r.dataset.title.includes(term))}
+async function openChat(id){
+ if(!db)return;const {data,error}=await db.from('messages').select('role,content,created_at').eq('chat_id',id).order('id',{ascending:true}).limit(200);
+ if(error){notify('Could not open this conversation.');return}
+ current={id,msgs:[]};$('log').innerHTML='';try{localStorage.setItem('hikmah-current-chat',id)}catch(_){}
+ for(const m of data||[]){addMessage(m.content,m.role,m.created_at);current.msgs.push({role:m.role,text:m.content})}
+ const {data:chat}=await db.from('chats').select('title').eq('id',id).maybeSingle();$('chatTitle').textContent=chat?.title||'Conversation';$('side').classList.add('closed');await loadChats();
+}
+function speak(text){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'').slice(0,2500));u.lang=cfg.voice;u.rate=Number(cfg.rate)||1;speechSynthesis.speak(u)}
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('voice').onclick=()=>{if(busy)return;if(!SpeechRec){notify('Voice input is not supported in this browser. You can type your message.');return}try{const rec=new SpeechRec();rec.lang=cfg.voice;rec.interimResults=false;rec.maxAlternatives=1;$('voice').textContent='◉';rec.onresult=e=>{const heard=e.results?.[0]?.[0]?.transcript||'';$('q').value=($('q').value+' '+heard).trim();autoResize();$('q').focus()};rec.onerror=()=>notify('Voice input failed. Check microphone permission.');rec.onend=()=>$('voice').textContent='✦';rec.start()}catch(_){$('voice').textContent='✦';notify('Could not start voice input.')}};
+$('authmsg').textContent='';
+async function auth(signup){if(!db){$('authmsg').textContent='Authentication library did not load. Check your internet connection.';return}const email=$('email').value.trim(),password=$('pw').value;if(!email||!password){$('authmsg').textContent='Enter your email and password.';return}if(password.length<6){$('authmsg').textContent='Password must contain at least 6 characters.';return}$('authmsg').textContent='Please wait...';const result=signup?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});if(result.error){$('authmsg').textContent=result.error.message;return}if(signup&&!result.data.session){$('authmsg').textContent='Check your email to confirm your account, then sign in.';return}await start()}
+$('in').onclick=()=>auth(false);$('up').onclick=()=>auth(true);
+async function start(){if(!db){$('authmsg').textContent='Authentication library did not load. Refresh the page.';return}const {data:{session}}=await db.auth.getSession();$('auth').hidden=!!session;$('shell').hidden=!session;if(!session)return;resetChat();await loadChats();let last;try{last=localStorage.getItem('hikmah-current-chat')}catch(_){}if(last)await openChat(last)}
+if(db)db.auth.onAuthStateChange((_event,session)=>{if(session){$('auth').hidden=true;$('shell').hidden=false}else{$('auth').hidden=false;$('shell').hidden=true}});
+start();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
