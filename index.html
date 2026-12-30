@@ -143,7 +143,7 @@ $('doc').onchange=function(){const x=this.files[0];this.value='';if(!x)return;if
 $('f').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
 $('new').onclick=()=>{try{localStorage.removeItem('chat')}catch(e){}reset()};
 $('menu').onclick=()=>{$('side').hidden=false;loadList()};
-$('about').onclick=()=>alert('Hikmah AI: a personal AI chat assistant. AI answers can be wrong, so check important information.');
+$('about').onclick=()=>alert('Hikmah AI\nAsk • Learn • Explore\n\nHikmah is your personal AI assistant. Ask questions, share photos or files, use your voice, and create PDFs.\n\nPrivacy: Your chats are saved to your account and other users cannot see them. The app owner can access stored data, and your messages and files are processed by Google Gemini to generate replies.\n\nPlease note: AI can make mistakes. Check important health, legal or money matters with an expert.\n\nDeveloped by Mohd Zaid Khan · Version 1.0');
 $('close').onclick=$('close2').onclick=()=>$('side').hidden=true;
 let vl='hi-IN';try{vl=localStorage.getItem('voice')||vl}catch(e){}
 $('set').onclick=()=>{const next=vl==='hi-IN'?'en-IN':'hi-IN',name=l=>l==='hi-IN'?'Hindi':'English';if(!confirm('Voice language is '+name(vl)+'. Change to '+name(next)+'?'))return;vl=next;try{localStorage.setItem('voice',vl)}catch(e){}};
