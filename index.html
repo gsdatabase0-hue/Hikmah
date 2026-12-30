@@ -50,5 +50,8 @@ else $('mic').onclick=()=>{
  s.onend=()=>$('mic').textContent='🎤';
  $('mic').textContent='⏺';s.start();
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');const stamp=n=>{if(n&&n.dataset)n.dataset.t=new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
+new MutationObserver(l=>l.forEach(m=>stamp(m.target===$('log')?m.addedNodes[0]:m.target))).observe($('log'),{childList:true,subtree:true});
+$('log').childNodes.forEach(stamp);
+document.head.insertAdjacentHTML('beforeend','<style>.m::after{content:attr(data-t);display:block;font-size:11px;opacity:.6;text-align:right}</style>');
 </script></body></html>
