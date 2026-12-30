@@ -54,4 +54,21 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');const 
 new MutationObserver(l=>l.forEach(m=>stamp(m.target===$('log')?m.addedNodes[0]:m.target))).observe($('log'),{childList:true,subtree:true});
 $('log').childNodes.forEach(stamp);
 document.head.insertAdjacentHTML('beforeend','<style>.m::after{content:attr(data-t);display:block;font-size:11px;opacity:.6;text-align:right}</style>');
-</script></body></html>
+;(()=>{let pic='';
+const f=$('f'),btn=document.createElement('button'),file=document.createElement('input'),pre=document.createElement('div');
+btn.type='button';btn.textContent='+';btn.style.cssText='flex:none;font-size:22px';
+file.type='file';file.accept='image/*';file.hidden=true;
+pre.style.cssText='position:fixed;left:12px;bottom:80px;display:none';
+pre.innerHTML='<img style="height:70px;border-radius:10px"><b style="position:absolute;top:-8px;right:-8px;background:#000;color:#fff;border-radius:50%;padding:0 7px">×</b>';
+f.prepend(btn);f.append(file);document.body.append(pre);
+const show=d=>{pic=d;pre.style.display=d?'block':'none';if(d)pre.firstChild.src='data:image/jpeg;base64,'+d};
+btn.onclick=()=>file.click();pre.lastChild.onclick=()=>show('');
+file.onchange=()=>{const x=file.files[0];if(!x)return;const i=new Image();i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);show(c.toDataURL('image/jpeg',.8).split(',')[1]);URL.revokeObjectURL(i.src);file.value=''};i.src=URL.createObjectURL(x)};
+f.addEventListener('submit',()=>{if(pic&&!$('q').value.trim())$('q').value='Is photo mein kya hai?'},true);
+const send=window.fetch.bind(window);
+window.fetch=async(u,o)=>{if(u!=='/api/chat')return send(u,o);
+const b=JSON.parse(o.body),sent=pic;
+if(sent){history[history.length-1].img=sent;b.messages[b.messages.length-1].img=sent;const m=document.createElement('img');m.src='data:image/jpeg;base64,'+sent;m.style.cssText='display:block;max-width:200px;border-radius:10px';$('log').children[$('log').children.length-2].prepend(m);show('')}
+let seen=false;for(let n=b.messages.length-1;n>=0;n--)if(b.messages[n].img){if(seen)delete b.messages[n].img;seen=true}
+const r=await send(u,{...o,body:JSON.stringify(b)});if(!r.ok&&sent)show(sent);return r};
+})();</script></body></html>
