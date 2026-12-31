@@ -22,6 +22,21 @@ export default async function handler(req, res) {
     if (!audio) return res.status(502).json({ error: s.status === 429 ? 'The free AI voice limit is used up for now.' : 'AI voice is unavailable right now.' });
     return res.status(200).json({ audio });
   }
+  if (req.body?.stt) {
+    const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+    const q = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ parts: [
+        { text: 'Write exactly what is said in this audio, using Latin letters for Hindi. Return only those words. If nobody speaks, return NONE.' },
+        { inline_data: { mime_type: 'audio/wav', data: String(req.body.stt.data) } }
+      ] }] })
+    });
+    const d = await q.json().catch(() => ({}));
+    const said = (d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '').trim();
+    if (!q.ok) return res.status(502).json({ error: q.status === 429 ? 'The free Gemini limit is used up for now.' : d.error?.message || 'Could not understand the audio.' });
+    return res.status(200).json({ text: said === 'NONE' ? '' : said });
+  }
   const { messages, lang } = req.body || {};
   const langRule = ['English', 'Hinglish'].includes(lang) ? ` Always reply in ${lang}${lang === 'Hinglish' ? ' (Hindi in Latin letters)' : ''}.` : '';
   if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
