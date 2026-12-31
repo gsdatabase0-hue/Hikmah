@@ -304,30 +304,31 @@ async function listen(){
   if(!live||muted){s.getTracks().forEach(t=>t.stop());return}
   stream=s;unlock();
   const an=ctx.createAnalyser();ctx.createMediaStreamSource(s).connect(an);
-  const buf=new Uint8Array(an.fftSize),parts=[],start=Date.now();let spoke=0,last=0,noise=0,ticks=0;
+  const buf=new Uint8Array(an.fftSize),parts=[],start=Date.now();let spoke=0,last=0,noise=0,ticks=0,peak=0;
   const r=rec=new MediaRecorder(s);r.ondataavailable=e=>parts.push(e.data);
   r.onstop=async()=>{
    if(r!==rec)return;rec=null;freeMic();if(!live)return;
    if(!spoke)return show('idle','Tap the orb to talk','I could not hear you. Speak louder and check which mic is in use.');
-   show('thinking','Listening...','');
+   show('thinking','Answering...','');
    try{
     const {heard:text,reply:quick}=await api({audio:await wav(new Blob(parts,{type:r.mimeType})),messages:cur.msgs.slice(-6).map(m=>({role:m.role,text:m.text})),lang:cfg.lang,voiceLang:cfg.voice});
     if(!live)return;
     if(!text)return show('idle','Tap the orb to talk','I could not understand that.');
-    show('thinking','Listening...',text);
+    show('thinking','Answering...',text);
     const reply=await ask(text,false,/\b(pdf|image|photo|picture|research|company|code|apk)\b/i.test(text)?'':quick);if(!live)return;
     if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
     if(cfg.speak==='on'){show('speaking','Speaking... tap the orb to interrupt',reply.replace(/[*#`]/g,'').slice(0,220));await speak(reply)}
     if(live&&state!=='listening'&&state!=='starting')listen();
    }catch(e){if(live)show('idle','Tap the orb to talk',e.message)}
   };
-  r.start();show('listening','Listening...','');
+  r.start();show('listening','Listening... tap the orb to send','');
   timer=setInterval(()=>{
    an.getByteTimeDomainData(buf);const level=Math.sqrt(buf.reduce((t,x)=>t+(x-128)**2,0)/buf.length),now=Date.now();
    $('orb').style.scale=1+Math.min(level/100,.25);
    if(++ticks<4){noise+=level/3;return}
-   if(level>Math.max(4,Math.min(noise*2,10))){spoke++;last=now}
-   if((spoke&&now-last>1200)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
+   peak=Math.max(level,peak*.99);
+   if(level>Math.max(4,Math.min(noise*2,10),peak*.4)){spoke++;last=now}
+   if((spoke&&now-last>800)||(!spoke&&now-start>6000)||now-start>12000)r.stop();
   },100);
  }catch(e){freeMic();show('idle','Tap the orb to talk','Microphone problem: '+e.name+'. Allow the mic permission.')}
 }
