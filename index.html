@@ -78,6 +78,9 @@ body.neon{background:radial-gradient(circle at 100% 0,#0d5c38 0,transparent 45%)
 #orb{width:200px;height:200px;border-radius:50%;background:radial-gradient(circle at 65% 28%,#d7fff0 0 4%,transparent 18%),conic-gradient(#02351f,#19c97a,#043d27,#5cf2b0,#02351f);box-shadow:0 0 60px #19c97a88;animation:spin 5s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 #vt{max-height:22vh;overflow:auto}#vx{width:56px;height:56px;border-radius:50%;background:#10291d;color:#fff;font-size:24px}
+#vo{background:#fbfbfb;color:#333}#orb{width:240px;height:240px;background:linear-gradient(160deg,#4a8ff0 35%,#eaf3ff 58%,#b4d2fd);box-shadow:none;animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+#vbar{display:flex;gap:20px}#vo #vbar button{width:60px;height:60px;border-radius:50%;background:#fff;color:#111;font-size:24px;box-shadow:0 2px 10px #0002}#vo #vbar #vx{background:#111;color:#fff}#vo #vbar #vm.off{background:#f8d7d5}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -89,7 +92,7 @@ body.neon{background:radial-gradient(circle at 100% 0,#0d5c38 0,transparent 45%)
 <div id="pre" hidden><img alt="Selected photo"><span></span><button type="button" id="nopic" aria-label="Remove attachment">×</button></div>
 <form id="f" class="app" hidden><button type="button" id="add" aria-label="Add attachment">+</button><input id="q" placeholder="Ask anything..." aria-label="Message" autocomplete="off"><button type="button" id="mic" aria-label="Voice input">🎙</button><button type="button" id="web" aria-label="Company research">🌐</button><button type="button" id="idea" aria-label="Ideas">💡</button><button id="send" aria-label="Send">Send</button><input id="cam" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden><input id="doc" type="file" accept=".pdf,.txt,.csv,.md" hidden></form>
 <div id="menu2" hidden><button type="button" data-in="cam">📷 Camera</button><button type="button" data-in="file">🖼 Photos</button><button type="button" id="mkimg">🎨 Create image</button><button type="button" id="mkres">🔎 Company research</button><button type="button" data-in="doc">📄 Files (PDF, TXT, CSV)</button></div>
-<div id="vo" hidden><div id="vs">Listening...</div><div id="orb"></div><div id="vt"></div><button type="button" id="vx" aria-label="Close voice">×</button></div>
+<div id="vo" hidden><div id="vs">Listening...</div><div id="orb"></div><div id="vt"></div><div id="vbar"><button type="button" id="vm" aria-label="Mute microphone">🎙</button><button type="button" id="vx" aria-label="Close voice">×</button></div></div>
 <div id="cfg" hidden><div><b>⚙ Settings</b>
 <label>🔊 Voice replies<select id="s-speak"><option value="on">On</option><option value="off">Off</option></select></label>
 <label>🎙 Voice language<select id="s-voice"><option value="hi-IN">Hindi</option><option value="en-IN">English</option></select></label>
@@ -186,7 +189,7 @@ async function ask(text,voice){
  try{
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Please sign in again.');
-  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx,lang:cfg.lang})});
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx,lang:cfg.lang,voice:!$('vo').hidden})});
   const j=await r.json();
   if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
   if(j.image){showImage(out,j);j.text='(An image was generated here. Images are not saved in history.)'}else fmt(out,j.text);if(!j.image)actions(out,j.text);if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});reply=j.text;
@@ -270,10 +273,10 @@ $('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else{
- let rec,live=false,state='idle';
- const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
+ let rec,live=false,state='idle',muted=false;
+ const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('vs').style.visibility=$('vt').style.visibility=st==='idle'?'visible':'hidden';$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
  const listen=()=>{
-  if(!live||busy)return;hush();
+  if(!live||busy)return;hush();if(muted)return show('idle','Mic is off','');
   let heard='',error='';const r=rec=new SR();r.lang=cfg.voice;r.interimResults=true;
   show('listening','Listening...','');
   r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join('');$('vt').textContent=heard};
@@ -292,7 +295,8 @@ else{
  };
  const shut=()=>{live=false;if(rec)rec.abort();rec=null;hush();$('vo').hidden=true};
  $('vx').onclick=shut;
- $('mic').onclick=()=>{if(busy)return;unlock();live=true;$('vo').hidden=false;listen()};
+ $('vm').onclick=()=>{muted=!muted;$('vm').classList.toggle('off',muted);if(state==='listening'||state==='idle'){const r=rec;rec=null;if(r)r.abort();listen()}};
+ $('mic').onclick=()=>{if(busy)return;unlock();muted=false;$('vm').classList.remove('off');live=true;$('vo').hidden=false;listen()};
  $('orb').onclick=()=>{if(state==='listening'){if(rec)rec.stop()}else if(state!=='thinking')listen()};
 }
 $('web').onclick=()=>{$('q').value='Company research: ';$('q').focus()};
