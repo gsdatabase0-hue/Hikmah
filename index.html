@@ -118,7 +118,7 @@ let cur={id:null,msgs:[]},busy=false,att=null;
 
 function showHome(){
  const h=document.createElement('div');h.id='home';h.innerHTML='<h2>Hey there 👋<br>Ready to get <b>things done today?</b></h2><div class="chips"></div>';
- [['🎨 Create image','Create image: '],['📝 Summarize text','Summarize this: '],['🗓 Make a plan','Make a step by step plan for '],['✍ Help me write','Help me write '],['🖼 Analyze images',''],['🚀 Career roadmap','Make a career roadmap for '],['🔎 Company research','Company research: ']].forEach(([label,text])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(!text)return $('file').click();$('q').value=text;$('q').focus()};h.lastChild.appendChild(b)});
+ [['🎨 Create image','Create image: '],['📝 Summarize text','Summarize this: '],['🗓 Make a plan','Make a step by step plan for '],['✍ Help me write','Help me write '],['🖼 Analyze images',''],['🚀 Career roadmap','Make a career roadmap for '],['🔎 Company research','Company research: '],['🌐 Translator','Translate into Arabic: '],['🎤 Interview practice','Take my mock interview. Ask one question at a time, wait for my answer, then give short feedback. The job is '],['📝 CV & cover letter','Help me write my CV and cover letter for the job of '],['📊 Excel help','Help me with Excel: ']].forEach(([label,text])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(!text)return $('file').click();$('q').value=text;$('q').focus()};h.lastChild.appendChild(b)});
  $('log').appendChild(h);
 }
 function add(t,me,time){const home=$('home');if(home)home.remove();const d=document.createElement('div');d.className='m'+(me?' u':'');d.textContent=t;d.dataset.t=new Date(time||Date.now()).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});$('log').appendChild(d);$('log').scrollTop=1e9;return d}
@@ -307,12 +307,12 @@ async function listen(){
   r.onstop=async()=>{
    if(r!==rec)return;rec=null;freeMic();if(!live)return;
    if(!spoke)return show('idle','Tap the orb to talk','I could not hear you. Speak louder and check which mic is in use.');
-   show('thinking','Thinking...','');
+   show('thinking','Listening...','');
    try{
     const {text}=await api({stt:{data:await wav(new Blob(parts,{type:r.mimeType}))}});
     if(!live)return;
     if(!text)return show('idle','Tap the orb to talk','I could not understand that.');
-    show('thinking','Thinking...',text);
+    show('thinking','Listening...',text);
     const reply=await ask(text,false);if(!live)return;
     if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
     if(cfg.speak==='on'){show('speaking','Speaking... tap the orb to interrupt',reply.replace(/[*#`]/g,'').slice(0,220));await speak(reply)}
@@ -325,7 +325,7 @@ async function listen(){
    $('orb').style.scale=1+Math.min(level/100,.25);
    if(++ticks<4){noise+=level/3;return}
    if(level>Math.max(4,Math.min(noise*2,20))){spoke++;last=now}
-   if((spoke&&now-last>1500)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
+   if((spoke&&now-last>900)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
   },100);
  }catch(e){freeMic();show('idle','Tap the orb to talk','Microphone problem: '+e.name+'. Allow the mic permission.')}
 }
