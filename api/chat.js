@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ audio });
   }
   if (req.body?.stt) {
-    const m = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+    const m = 'gemini-flash-lite-latest';
     const q = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
   const { messages, lang } = req.body || {};
   const langRule = ['English', 'Hinglish'].includes(lang) ? ` Always reply in ${lang}${lang === 'Hinglish' ? ' (Hindi in Latin letters)' : ''}.` : '';
   if (!Array.isArray(messages)) return res.status(400).json({ error: 'No messages received.' });
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  const model = req.body.voice ? 'gemini-flash-lite-latest' : process.env.GEMINI_MODEL || 'gemini-flash-latest';
   const last = String(messages[messages.length - 1]?.text || '');
   const pdfRule = /\bpdf\b/i.test(last) ? ' The app adds a Download PDF button under your reply. Write only the complete document, with a title and headings, in plain text without markdown or emojis, in English or Hinglish (Latin letters only). It may be long. Never say you cannot create PDF files.' : '';
   const lastMsg = messages[messages.length - 1] || {};
@@ -60,13 +60,14 @@ export default async function handler(req, res) {
   const research = /\b(company|research)\b/i.test(last);
   const researchRule = research ? ' Search the web. Give company overview, products or services, official website, headquarters and recent developments only if the sources support them. Mark anything uncertain. Never invent details.' : '';
   const talkRule = req.body.voice ? ' This is a live spoken conversation: reply in 1 to 3 short natural sentences, with no lists, headings, links or symbols. This overrides any instruction to be detailed.' : '';
+  const cvRule = /\b(cv|resume|cover letter)\b/i.test(last) ? ' For a CV or cover letter, never invent experience, dates or qualifications: ask for missing details or leave clear blanks.' : '';
   const guideRule = ' These two cases override the instruction to be short. 1) Career questions: answer in full detail with headings: overview, skills needed, courses or certifications, a step by step roadmap with timelines, job search tips and next actions. Do not guarantee salaries or jobs. 2) Questions about how to reach a place: give numbered steps with travel options. If the starting point is unknown, ask for it in one line. Never invent bus numbers, metro lines or timings; say when unsure. Always end with this link, with the place name URL encoded: https://www.google.com/maps/dir/?api=1&destination=PLACE';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({
       ...(research ? { tools: [{ google_search: {} }] } : {}),
-      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + guideRule + codeRule + talkRule }] },
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + guideRule + cvRule + codeRule + talkRule }] },
       contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.file ? [{ inline_data: { mime_type: ['image/jpeg', 'application/pdf'].includes(m.file.mime) ? m.file.mime : 'text/plain', data: String(m.file.data) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
     })
   });
