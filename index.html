@@ -233,13 +233,14 @@ $('close').onclick=$('close2').onclick=()=>$('side').hidden=true;
 const cfg={speak:'on',voice:'hi-IN',lang:'auto',size:'16px',theme:'neon',tts:'',rate:'1',pitch:'1'};
 try{cfg.voice=localStorage.getItem('voice')||cfg.voice;Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 const applySize=()=>{document.body.style.setProperty('--fs',cfg.size);document.body.classList.toggle('dark',cfg.theme==='dark');document.body.classList.toggle('neon',cfg.theme==='neon')};applySize();
-for(const k in cfg){const el=$('s-'+k);el.value=cfg[k];el.onchange=()=>{cfg[k]=el.value;applySize();if(k==='speak'&&el.value==='off')hush();try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}}
+for(const k in cfg){const el=$('s-'+k);el.value=cfg[k];el.onchange=()=>{cfg[k]=el.value;if(k==='voice'){cfg.tts='';$('s-tts').value=''}applySize();if(k==='speak'&&el.value==='off')hush();try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}}
 $('set').onclick=()=>{$('side').hidden=true;$('cfg').hidden=false};
 $('find').oninput=()=>{const q=$('find').value.toLowerCase();[...$('list').children].forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q))};
 const prefill=t=>{$('menu2').hidden=true;$('q').value=t;$('q').focus()};
 $('mkimg').onclick=()=>prefill('Create image: ');$('mkres').onclick=()=>prefill('Company research: ');
 const AI=[['Kore','Hindi','Hindi Female'],['Puck','Hindi','Hindi Male'],['Aoede','American English','American Female'],['Charon','American English','American Male'],['Leda','British English','British Female'],['Fenrir','British English','British Male'],['Zephyr','Indian English','Indian English Female'],['Orus','Indian English','Indian English Male']];
 let ctx,node,turn=0;
+const warn=m=>{if($('cfg').hidden)add(m);else alert(m)};
 function hush(){turn++;if(tts)tts.cancel();try{node&&node.stop()}catch(e){}node=null}
 function unlock(){const C=window.AudioContext||window.webkitAudioContext;if(C){ctx=ctx||new C();ctx.resume()}}
 document.addEventListener('click',unlock);
@@ -257,15 +258,15 @@ async function speak(text){
    for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|bin.charCodeAt(2*i+1)<<8;ch[i]=(v>32767?v-65536:v)/32768}
    node=ctx.createBufferSource();node.buffer=buf;node.playbackRate.value=+cfg.rate;node.connect(ctx.destination);await new Promise(done=>{node.onended=done;node.start()});
    return;
-  }catch(e){if(mine!==turn)return;add((e.message||'AI voice failed.')+' Using your phone voice instead.')}
+  }catch(e){if(mine!==turn)return;warn((e.message||'AI voice failed.')+' Using your phone voice instead.')}
  }
- if(!tts)return;
+ if(!tts)return warn('This app cannot use the phone voice. Choose a voice marked ✨ in AI voice.');
  const u=new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'').replace(/\p{Extended_Pictographic}|[*#_`•]/gu,''));
  const v=tts.getVoices().find(v=>v.voiceURI===cfg.tts);u.text=u.text.slice(0,3000);
- if(v){u.voice=v;u.lang=v.lang}else u.lang=cfg.voice;
+ if(v){u.voice=v;u.lang=v.lang}else{u.lang=cfg.voice;const all=tts.getVoices(),m=all.find(x=>x.lang.replace('_','-').toLowerCase()===cfg.voice.toLowerCase());if(m)u.voice=m;else if(all.length&&!$('cfg').hidden)alert('Your phone has no '+(cfg.voice==='hi-IN'?'Hindi':'Indian English')+' voice. Download it in the phone Text-to-speech settings, or choose a ✨ voice.')}
  u.rate=+cfg.rate;u.pitch=+cfg.pitch;
  await new Promise(r=>setTimeout(r,250));if(mine!==turn)return;tts.resume();
- await new Promise(done=>{const end=()=>{clearInterval(poll);done()};let ticks=0;const poll=setInterval(()=>{if(++ticks>3&&!tts.speaking&&!tts.pending)end()},400);u.onend=end;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')add('Your phone could not speak this ('+e.error+'). Check the Text-to-speech settings.');end()};tts.speak(u)});
+ await new Promise(done=>{const end=()=>{clearInterval(poll);done()};let ticks=0;const poll=setInterval(()=>{if(++ticks>3&&!tts.speaking&&!tts.pending)end()},400);u.onend=end;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')warn('Your phone could not speak this ('+e.error+'). Check the Text-to-speech settings.');end()};tts.speak(u)});
 }
 function loadVoices(){
  const sel=$('s-tts');sel.length=1;
@@ -275,7 +276,7 @@ function loadVoices(){
  sel.value=cfg.tts;if(sel.selectedIndex<0)sel.value='';
 }
 loadVoices();if(tts)tts.onvoiceschanged=loadVoices;
-$('try').onclick=()=>speak(cfg.voice==='hi-IN'?'Namaste! Main Hikmah hoon. Aapki kya madad karoon?':'Hello! I am Hikmah. How can I help you?');
+$('try').onclick=async()=>{const b=$('try');b.textContent='⏳ Playing...';unlock();const hindi=cfg.tts.startsWith('ai:')?cfg.tts.endsWith(':Hindi'):cfg.tts?/hi[-_]/i.test(cfg.tts):cfg.voice==='hi-IN';try{await speak(hindi?'Namaste! Main Hikmah hoon. Aapki kya madad karoon?':'Hello! I am Hikmah. How can I help you?')}finally{b.textContent='▶ Test voice'}};
 $('done').onclick=()=>$('cfg').hidden=true;
 $('wipe').onclick=async()=>{
  if(busy)return alert('Please wait for the current reply to finish.');
