@@ -86,12 +86,15 @@ body.neon{background:radial-gradient(circle at 100% 0,#0d5c38 0,transparent 45%)
 .neon #orb,.dark #orb{background:linear-gradient(160deg,#04673f 30%,#2ee88a 58%,#c9ffe4);box-shadow:0 0 60px #19c97a77}
 .neon #vo #vbar #vm,.dark #vo #vbar #vm{background:#10291d}.neon #vo #vbar #vx,.dark #vo #vbar #vx{background:#2ee88a;color:#04140c}
 pre{overflow:auto;max-width:100%;background:#000;color:#d7ffe9;padding:10px;border-radius:10px;font-size:13px;white-space:pre}#vs,#vt{font-size:15px;min-height:24px}
+.brand b{display:flex;align-items:center;justify-content:center;gap:8px;font-family:Georgia,serif;letter-spacing:.5px}.brand img{width:34px;height:34px;border-radius:11px;box-shadow:0 0 12px #d9b25f88}
+.brand span{background:linear-gradient(90deg,#0a4530,#b98a2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.neon .brand span,.dark .brand span{background-image:linear-gradient(90deg,#2ee88a,#ffe8a5)}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
 <input id="pw" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password">
 <button id="in">Sign In</button><button id="up">Create Account</button><div id="msg" role="status"></div></div>
-<header class="app" hidden><button id="menu" aria-label="Chat history">☰</button><div class="brand"><b>✦ Hikmah AI</b><small>Ask • Learn • Explore</small></div><button id="new">⊕ New Chat</button></header>
+<header class="app" hidden><button id="menu" aria-label="Chat history">☰</button><div class="brand"><b><img src="icon-192.png?v=2" alt=""><span>Hikmah AI</span></b><small>Ask • Learn • Explore</small></div><button id="new">⊕ New Chat</button></header>
 <aside id="side" hidden><div class="top"><div><b>Hikmah <i>AI</i></b><small>Ask • Learn • Explore</small></div><button id="close" aria-label="Close menu">×</button></div><button class="nav" id="close2"><i>💬</i><span>Close</span><em>›</em></button><button class="nav" id="out"><i><svg viewBox='0 0 24 24' width='22' height='22' fill='white'><path d='M10 17l5-5-5-5v3H3v4h7zM13 3h6a2 2 0 012 2v14a2 2 0 01-2 2h-6v-2h6V5h-6z'/></svg></i><span>Sign Out</span><em>›</em></button><input id="find" placeholder="Search chats..." aria-label="Search chats"><div id="list"></div><div class="priv"><i>🛡</i><div><b>Your privacy matters</b>Chat securely with Hikmah AI</div></div><div class="two"><button id="set">⚙ Settings</button><button id="about">ⓘ About</button></div></aside>
 <div id="log" class="app" hidden></div>
 <div id="pre" hidden><img alt="Selected photo"><span></span><button type="button" id="nopic" aria-label="Remove attachment">×</button></div>
