@@ -188,6 +188,7 @@ async function openChat(id){
  let asked=false;data.reverse().forEach(m=>{const d=add(m.content,m.role==='user',m.created_at);if(m.role==='user')asked=wantsPdf(m.content);else{fmt(d,m.content);actions(d,m.content);if(asked)pdfButton(d,m.content)}cur.msgs.push({role:m.role,text:m.content})});
 }
 
+let saving=Promise.resolve();
 async function ask(text,voice,pre){
  if(!text&&att)text=att.photo?'What is in this photo?':'Summarise this file.';
  if(!text||busy)return;
@@ -208,11 +209,12 @@ async function ask(text,voice,pre){
   }
   if(j.image){showImage(out,j);j.text='(An image was generated here. Images are not saved in history.)'}else fmt(out,j.text);if(!j.image)actions(out,j.text);if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});reply=j.text;
   if(voice&&cfg.speak==='on'&&chat===cur)speak(j.text)
-  try{
+  const save=async()=>{try{
    if(!chat.id){const c=await db.from('chats').insert({title:text.slice(0,40)}).select('id').single();if(c.error)throw c.error;chat.id=c.data.id;if(chat===cur)try{localStorage.setItem('chat',chat.id)}catch(e){}}
    const s=await db.from('messages').insert([{chat_id:chat.id,role:'user',content:(sent?(sent.photo?'📷 ':'📄 '+sent.name+': '):'')+text},{chat_id:chat.id,role:'assistant',content:j.text}]);
    if(s.error)throw s.error;loadList();
-  }catch(e){out.textContent+='\n\n(This message could not be saved.)'}
+  }catch(e){out.append('\n\n(This message could not be saved.)')}};
+  saving=saving.then(save);if(!pre)await saving;
  }catch(e){out.textContent='Error: '+e.message;if(chat===cur){$('q').value=text;if(sent)setAtt(sent)}}
  busy=false;return reply;
 }
@@ -328,7 +330,7 @@ async function listen(){
    if(++ticks<4){noise+=level/3;return}
    peak=Math.max(level,peak*.99);
    if(level>Math.max(4,Math.min(noise*2,10),peak*.4)){spoke++;last=now}
-   if((spoke&&now-last>800)||(!spoke&&now-start>6000)||now-start>12000)r.stop();
+   if((spoke&&now-last>600)||(!spoke&&now-start>6000)||now-start>12000)r.stop();
   },100);
  }catch(e){freeMic();show('idle','Tap the orb to talk','Microphone problem: '+e.name+'. Allow the mic permission.')}
 }
