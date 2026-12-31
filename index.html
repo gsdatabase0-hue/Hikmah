@@ -85,6 +85,7 @@ body.neon{background:radial-gradient(circle at 100% 0,#0d5c38 0,transparent 45%)
 .neon #vo,.dark #vo{background:linear-gradient(#07140e,#000);color:#eef7f1}
 .neon #orb,.dark #orb{background:linear-gradient(160deg,#04673f 30%,#2ee88a 58%,#c9ffe4);box-shadow:0 0 60px #19c97a77}
 .neon #vo #vbar #vm,.dark #vo #vbar #vm{background:#10291d}.neon #vo #vbar #vx,.dark #vo #vbar #vx{background:#2ee88a;color:#04140c}
+pre{overflow:auto;max-width:100%;background:#000;color:#d7ffe9;padding:10px;border-radius:10px;font-size:13px;white-space:pre}#vs,#vt{font-size:15px;min-height:24px}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -148,6 +149,13 @@ function actions(box,text){
 }
 function fmt(box,text){
  box.textContent='';
+ text.split(/```[\w+-]*\n?/).forEach((seg,i)=>{
+  if(!(i%2))return fmtText(box,seg);
+  const wrap=document.createElement('div'),b=document.createElement('button'),pre=document.createElement('pre');
+  b.type='button';b.textContent='📋 Copy code';b.onclick=async()=>{try{await navigator.clipboard.writeText(seg);b.textContent='✓ Copied'}catch(e){alert('Long-press the code to copy it.')}};
+  pre.textContent=seg;wrap.append(b,pre);box.appendChild(wrap)});
+}
+function fmtText(box,text){
  text.replace(/^#{1,6}\s*(.+)$/gm,'**$1**').replace(/^\s*[*-]\s+/gm,'• ').split(/(\*\*[^*\n]+\*\*|https?:\/\/[^\s)]+)/).forEach(part=>{
   let n;
   if(/^\*\*.+\*\*$/.test(part)){n=document.createElement('b');n.textContent=part.slice(2,-2)}
@@ -233,7 +241,7 @@ function unlock(){const C=window.AudioContext||window.webkitAudioContext;if(C){c
 document.addEventListener('click',unlock);
 async function speak(text){
  hush();const mine=turn;
- const plain=text.replace(/https?:\/\/\S+/g,'').replace(/\p{Extended_Pictographic}|[*#_`•]/gu,'');
+ const plain=text.replace(/```[\s\S]*?(```|$)/g,' The code is in the chat. ').replace(/https?:\/\/\S+/g,'').replace(/\p{Extended_Pictographic}|[*#_`•]/gu,'');
  if(cfg.tts.startsWith('ai:')){
   try{
    unlock();const [,voice,accent]=cfg.tts.split(':');
@@ -252,7 +260,8 @@ async function speak(text){
  const v=tts.getVoices().find(v=>v.voiceURI===cfg.tts);u.text=u.text.slice(0,3000);
  if(v){u.voice=v;u.lang=v.lang}else u.lang=cfg.voice;
  u.rate=+cfg.rate;u.pitch=+cfg.pitch;
- await new Promise(done=>{const end=()=>{clearInterval(poll);done()};let ticks=0;const poll=setInterval(()=>{if(++ticks>3&&!tts.speaking&&!tts.pending)end()},400);u.onend=u.onerror=end;tts.speak(u)});
+ await new Promise(r=>setTimeout(r,250));if(mine!==turn)return;tts.resume();
+ await new Promise(done=>{const end=()=>{clearInterval(poll);done()};let ticks=0;const poll=setInterval(()=>{if(++ticks>3&&!tts.speaking&&!tts.pending)end()},400);u.onend=end;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')add('Your phone could not speak this ('+e.error+'). Check the Text-to-speech settings.');end()};tts.speak(u)});
 }
 function loadVoices(){
  const sel=$('s-tts');sel.length=1;
@@ -278,7 +287,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else{
  let rec,live=false,state='idle',muted=false,tries=0;
- const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('vs').style.visibility=$('vt').style.visibility=st==='idle'?'visible':'hidden';$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
+ const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
  const listen=()=>{
   if(!live||busy)return;hush();if(muted)return show('idle','Mic is off','');
   let heard='',error='';const r=rec=new SR();r.lang=cfg.voice;r.interimResults=true;
