@@ -135,7 +135,7 @@ function actions(box,text){
  const row=document.createElement('div');row.className='act';
  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>fn(b);row.appendChild(b)};
  const copy=async b=>{try{await navigator.clipboard.writeText(text);b.textContent='✓ Copied';setTimeout(()=>b.textContent='📋 Copy',1500)}catch(e){alert('Could not copy. Long-press the text to copy it.')}};
- btn('📋 Copy',copy);
+ btn('🔊 Listen',()=>speak(text));btn('📋 Copy',copy);
  btn('↗ Share',async()=>{if(!navigator.share)return window.open('https://wa.me/?text='+encodeURIComponent(text));try{await navigator.share({text})}catch(e){if(e.name!=='AbortError')alert('Could not share. Please use Copy.')}});
  box.appendChild(row);
 }
@@ -271,14 +271,17 @@ if(!SR)$('mic').hidden=true;
 else{
  let rec;
  const shut=()=>{$('vo').hidden=true;$('mic').textContent='🎙'};
- $('vx').onclick=()=>{if(rec)rec.abort();shut()};
+ $('vx').onclick=()=>{shut();if(rec)rec.abort()};
  $('mic').onclick=()=>{
-  if(busy)return;hush();
-  rec=new SR();rec.lang=cfg.voice;rec.interimResults=true;
-  $('vo').hidden=false;$('vs').textContent='Listening...';$('vt').textContent='';
-  rec.onresult=e=>{const r=e.results[0];$('vt').textContent=r[0].transcript;if(r.isFinal){shut();ask(r[0].transcript,true)}};
-  rec.onerror=e=>{if(e.error!=='aborted')add('Microphone did not work. Please check its permission.');shut()};
-  rec.onend=shut;rec.start();
+  if(busy)return;hush();unlock();
+  if(rec)rec.abort();
+  let heard='',failed=false;const r=rec=new SR();r.lang=cfg.voice;r.interimResults=true;
+  $('vo').hidden=false;$('vs').textContent='Listening... speak now, then tap the orb';$('vt').textContent='';
+  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join('');$('vt').textContent=heard};
+  r.onerror=e=>{if(e.error==='aborted')return;failed=true;add(e.error==='no-speech'?'I did not hear anything. Tap the mic and try again.':e.error==='network'?'Voice input needs a working internet connection.':'Microphone did not work ('+e.error+'). Please check its permission.')};
+  r.onend=()=>{if(r!==rec)return;rec=null;const send=!$('vo').hidden&&!failed;shut();if(!send)return;if(heard.trim())ask(heard.trim(),true);else add('I did not hear anything. Tap the mic and try again.')};
+  $('orb').onclick=()=>r.stop();
+  try{r.start()}catch(e){rec=null;shut();add('Voice input could not start. Please try again.')}
  };
 }
 $('web').onclick=()=>{$('q').value='Company research: ';$('q').focus()};
