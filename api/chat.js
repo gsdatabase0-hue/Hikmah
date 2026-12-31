@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     if (!audio) return res.status(502).json({ error: s.status === 429 ? 'The free AI voice limit is used up for now.' : 'AI voice is unavailable right now.' });
     return res.status(200).json({ audio });
   }
+  const devRule = ' Your name is Hikmah AI. If anyone asks who developed, made or owns you, say that Hikmah AI was developed by Mohd Zaid Khan. If asked which AI model powers it, say honestly that it uses Google Gemini.';
   if (req.body?.audio) {
     const b = req.body;
     const history = (Array.isArray(b.messages) ? b.messages : []).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text) }] }));
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: `This is a spoken conversation. The speaker is from India and mostly speaks ${b.voiceLang === 'en-IN' ? 'Indian English' : 'Hindi mixed with English'}. Listen carefully. Return JSON with "heard" (exactly what was said, Hindi in Latin letters) and "reply" (1 to 3 short natural sentences, no symbols). ${want} If the words are unclear, ask to repeat instead of guessing. If nobody speaks, make both empty.` }] },
+        system_instruction: { parts: [{ text: `This is a spoken conversation. The speaker is from India and mostly speaks ${b.voiceLang === 'en-IN' ? 'Indian English' : 'Hindi mixed with English'}. Listen carefully. Return JSON with "heard" (exactly what was said, Hindi in Latin letters) and "reply" (1 to 3 short natural sentences, no symbols). ${want} If the words are unclear, ask to repeat instead of guessing. If nobody speaks, make both empty.${devRule}` }] },
         contents: [...history, { role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: String(b.audio) } }] }],
         generationConfig: { responseMimeType: 'application/json' }
       })
@@ -74,7 +75,7 @@ export default async function handler(req, res) {
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({
       ...(research ? { tools: [{ google_search: {} }] } : {}),
-      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + guideRule + cvRule + codeRule + talkRule }] },
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + devRule + guideRule + cvRule + codeRule + talkRule }] },
       contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.file ? [{ inline_data: { mime_type: ['image/jpeg', 'application/pdf'].includes(m.file.mime) ? m.file.mime : 'text/plain', data: String(m.file.data) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
     })
   });
