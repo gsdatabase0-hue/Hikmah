@@ -283,36 +283,59 @@ $('wipe').onclick=async()=>{
 };
 $('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('chat')}catch(e){}location.reload()};
 
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR)$('mic').hidden=true;
-else{
- let rec,live=false,state='idle',muted=false,tries=0;
- const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
- const listen=()=>{
-  if(!live||busy)return;hush();if(muted)return show('idle','Mic is off','');
-  let heard='',error='';const r=rec=new SR();r.lang=cfg.voice;r.interimResults=true;
-  show('listening','Listening...','');
-  r.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join('');$('vt').textContent=heard};
-  r.onerror=e=>{error=e.error};
-  r.onend=async()=>{
-   if(!live||r!==rec)return;rec=null;
-   if(!heard.trim()&&(!error||error==='no-speech')&&tries++<1)return listen();
-   if(!heard.trim())return show('idle','Tap the orb to talk',error&&error!=='no-speech'&&error!=='aborted'?'Microphone problem: '+error:'I did not hear anything.');
-   tries=0;show('thinking','Thinking...',heard);
-   const reply=await ask(heard.trim(),false);
-   if(!live)return;
-   if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
-   if(cfg.speak==='on'){show('speaking','Speaking... tap the orb to interrupt',reply.replace(/[*#]/g,'').slice(0,220));await speak(reply)}
-   if(live&&state!=='listening')listen();
-  };
-  try{r.start()}catch(e){rec=null;show('idle','Tap the orb to talk','Voice input could not start.')}
- };
- const shut=()=>{live=false;if(rec)rec.abort();rec=null;hush();$('vo').hidden=true};
- $('vx').onclick=shut;
- $('vm').onclick=()=>{muted=!muted;$('vm').classList.toggle('off',muted);if(state==='listening'||state==='idle'){const r=rec;rec=null;if(r)r.abort();listen()}};
- $('mic').onclick=()=>{if(busy)return;unlock();muted=false;tries=0;$('vm').classList.remove('off');live=true;$('vo').hidden=false;listen()};
- $('orb').onclick=()=>{if(state==='listening'){if(rec)rec.stop()}else if(state!=='thinking'){tries=0;listen()}};
+let rec,stream,timer,live=false,state='idle',muted=false;
+const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('orb').style.scale=1};
+const freeMic=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+const api=async body=>{const {data:{session}}=await db.auth.getSession();const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||'Something went wrong.');return j};
+async function wav(blob){
+ const a=await ctx.decodeAudioData(await blob.arrayBuffer()),d=a.getChannelData(0),step=a.sampleRate/16000,n=Math.floor(d.length/step),v=new DataView(new ArrayBuffer(44+n*2));
+ const w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[Math.floor(i*step)]))*32767,true);
+ let bin='';new Uint8Array(v.buffer).forEach(x=>bin+=String.fromCharCode(x));return btoa(bin);
 }
+async function listen(){
+ if(!live||busy)return;hush();freeMic();if(muted)return show('idle','Mic is off','');
+ show('starting','Starting mic...','');
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(!live||muted){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;unlock();
+  const an=ctx.createAnalyser();ctx.createMediaStreamSource(s).connect(an);
+  const buf=new Uint8Array(an.fftSize),parts=[],start=Date.now();let spoke=0,last=0,noise=0,ticks=0;
+  const r=rec=new MediaRecorder(s);r.ondataavailable=e=>parts.push(e.data);
+  r.onstop=async()=>{
+   if(r!==rec)return;rec=null;freeMic();if(!live)return;
+   if(!spoke)return show('idle','Tap the orb to talk','I could not hear you. Speak louder and check which mic is in use.');
+   show('thinking','Thinking...','');
+   try{
+    const {text}=await api({stt:{data:await wav(new Blob(parts,{type:r.mimeType}))}});
+    if(!live)return;
+    if(!text)return show('idle','Tap the orb to talk','I could not understand that.');
+    show('thinking','Thinking...',text);
+    const reply=await ask(text,false);if(!live)return;
+    if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
+    if(cfg.speak==='on'){show('speaking','Speaking... tap the orb to interrupt',reply.replace(/[*#`]/g,'').slice(0,220));await speak(reply)}
+    if(live&&state!=='listening'&&state!=='starting')listen();
+   }catch(e){if(live)show('idle','Tap the orb to talk',e.message)}
+  };
+  r.start();show('listening','Listening...','');
+  timer=setInterval(()=>{
+   an.getByteTimeDomainData(buf);const level=Math.sqrt(buf.reduce((t,x)=>t+(x-128)**2,0)/buf.length),now=Date.now();
+   $('orb').style.scale=1+Math.min(level/100,.25);
+   if(++ticks<4){noise+=level/3;return}
+   if(level>Math.max(4,Math.min(noise*2,20))){spoke++;last=now}
+   if((spoke&&now-last>1500)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
+  },100);
+ }catch(e){freeMic();show('idle','Tap the orb to talk','Microphone problem: '+e.name+'. Allow the mic permission.')}
+}
+const stopRec=()=>{const r=rec;rec=null;if(r&&r.state!=='inactive')r.stop();freeMic()};
+const shut=()=>{live=false;stopRec();hush();$('vo').hidden=true};
+$('vx').onclick=shut;
+$('vm').onclick=()=>{muted=!muted;$('vm').classList.toggle('off',muted);if(state==='listening'||state==='idle'){stopRec();listen()}};
+if(!navigator.mediaDevices||!window.MediaRecorder)$('mic').hidden=true;
+$('mic').onclick=()=>{if(busy)return;unlock();muted=false;$('vm').classList.remove('off');live=true;$('vo').hidden=false;listen()};
+$('orb').onclick=()=>{if(state==='listening'){if(rec)rec.stop()}else if(state==='idle'||state==='speaking')listen()};
 $('web').onclick=()=>{$('q').value='Company research: ';$('q').focus()};
 $('idea').onclick=()=>{$('q').value='Give me ideas for ';$('q').focus()};
 
