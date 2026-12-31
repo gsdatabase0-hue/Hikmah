@@ -188,7 +188,7 @@ async function openChat(id){
  let asked=false;data.reverse().forEach(m=>{const d=add(m.content,m.role==='user',m.created_at);if(m.role==='user')asked=wantsPdf(m.content);else{fmt(d,m.content);actions(d,m.content);if(asked)pdfButton(d,m.content)}cur.msgs.push({role:m.role,text:m.content})});
 }
 
-async function ask(text,voice){
+async function ask(text,voice,pre){
  if(!text&&att)text=att.photo?'What is in this photo?':'Summarise this file.';
  if(!text||busy)return;
  busy=true;$('q').value='';let reply;
@@ -201,9 +201,11 @@ async function ask(text,voice){
  try{
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Please sign in again.');
+  let j;if(pre)j={text:pre};else{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({messages:ctx,lang:cfg.lang,voice:!$('vo').hidden})});
-  const j=await r.json();
+  j=await r.json();
   if(!r.ok)throw Error(j.error||'Something went wrong. Please try again.');
+  }
   if(j.image){showImage(out,j);j.text='(An image was generated here. Images are not saved in history.)'}else fmt(out,j.text);if(!j.image)actions(out,j.text);if(wantsPdf(text))pdfButton(out,j.text);chat.msgs.push(msg,{role:'assistant',text:j.text});reply=j.text;
   if(voice&&cfg.speak==='on'&&chat===cur)speak(j.text)
   try{
@@ -309,11 +311,11 @@ async function listen(){
    if(!spoke)return show('idle','Tap the orb to talk','I could not hear you. Speak louder and check which mic is in use.');
    show('thinking','Listening...','');
    try{
-    const {text}=await api({stt:{data:await wav(new Blob(parts,{type:r.mimeType}))}});
+    const {heard:text,reply:quick}=await api({audio:await wav(new Blob(parts,{type:r.mimeType})),messages:cur.msgs.slice(-6).map(m=>({role:m.role,text:m.text})),lang:cfg.lang,voiceLang:cfg.voice});
     if(!live)return;
     if(!text)return show('idle','Tap the orb to talk','I could not understand that.');
     show('thinking','Listening...',text);
-    const reply=await ask(text,false);if(!live)return;
+    const reply=await ask(text,false,/\b(pdf|image|photo|picture|research|company|code|apk)\b/i.test(text)?'':quick);if(!live)return;
     if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
     if(cfg.speak==='on'){show('speaking','Speaking... tap the orb to interrupt',reply.replace(/[*#`]/g,'').slice(0,220));await speak(reply)}
     if(live&&state!=='listening'&&state!=='starting')listen();
@@ -324,8 +326,8 @@ async function listen(){
    an.getByteTimeDomainData(buf);const level=Math.sqrt(buf.reduce((t,x)=>t+(x-128)**2,0)/buf.length),now=Date.now();
    $('orb').style.scale=1+Math.min(level/100,.25);
    if(++ticks<4){noise+=level/3;return}
-   if(level>Math.max(4,Math.min(noise*2,20))){spoke++;last=now}
-   if((spoke&&now-last>900)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
+   if(level>Math.max(4,Math.min(noise*2,10))){spoke++;last=now}
+   if((spoke&&now-last>1200)||(!spoke&&now-start>8000)||now-start>25000)r.stop();
   },100);
  }catch(e){freeMic();show('idle','Tap the orb to talk','Microphone problem: '+e.name+'. Allow the mic permission.')}
 }
