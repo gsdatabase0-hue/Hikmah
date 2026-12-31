@@ -29,7 +29,9 @@ export default async function handler(req, res) {
   const last = String(messages[messages.length - 1]?.text || '');
   const pdfRule = /\bpdf\b/i.test(last) ? ' The app adds a Download PDF button under your reply. Write only the complete document, with a title and headings, in plain text without markdown or emojis, in English or Hinglish (Latin letters only). It may be long. Never say you cannot create PDF files.' : '';
   const lastMsg = messages[messages.length - 1] || {};
-  if (!lastMsg.file && /^create image:|\b(image|picture|photo|tasveer)\b.{0,40}\b(bana|banao|generate)|\b(generate|create|make)\b.{0,30}\b(image|picture)\b/i.test(last)) {
+  const coding = /\b(code|coding|app|apk|website|program|html|python|javascript|java|kotlin)\b/i.test(last);
+  const codeRule = coding ? ' For coding or app building requests, override the instruction to be short: write complete working code with each file in its own ``` code block with the file name above it, then numbered steps to run it and, for Android, to build an APK. You can only write code, you cannot build or send an APK file yourself. Never put secret API keys in the code.' : '';
+  if (!lastMsg.file && !coding && /^create image:|\b(image|picture|photo|tasveer)\b.{0,40}\b(bana|banao|generate)|\b(generate|create|make)\b.{0,30}\b(image|picture)\b/i.test(last)) {
     const g = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
@@ -49,7 +51,7 @@ export default async function handler(req, res) {
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify({
       ...(research ? { tools: [{ google_search: {} }] } : {}),
-      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + guideRule + talkRule }] },
+      system_instruction: { parts: [{ text: 'User ki bhasha mein, chhota aur seedha jawab do. Health, career, paisa aur personal problems par izzat se, bina judge kiye samjhao. Zaroorat ho to doctor ke paas jaane ko kaho.' + langRule + pdfRule + researchRule + guideRule + codeRule + talkRule }] },
       contents: messages.map(m => ({ role: m.role === 'model' ? 'model' : 'user', parts: m.file ? [{ inline_data: { mime_type: ['image/jpeg', 'application/pdf'].includes(m.file.mime) ? m.file.mime : 'text/plain', data: String(m.file.data) } }, { text: String(m.text) }] : [{ text: String(m.text) }] }))
     })
   });
