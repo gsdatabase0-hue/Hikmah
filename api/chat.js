@@ -22,20 +22,27 @@ export default async function handler(req, res) {
     if (!audio) return res.status(502).json({ error: s.status === 429 ? 'The free AI voice limit is used up for now.' : 'AI voice is unavailable right now.' });
     return res.status(200).json({ audio });
   }
-  if (req.body?.stt) {
-    const m = 'gemini-flash-lite-latest';
-    const q = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+  if (req.body?.audio) {
+    const b = req.body;
+    const history = (Array.isArray(b.messages) ? b.messages : []).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text) }] }));
+    const want = ['English', 'Hinglish'].includes(b.lang) ? `Reply in ${b.lang}.` : 'Reply in the same language the speaker used.';
+    const q = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [
-        { text: 'Write exactly what is said in this audio, using Latin letters for Hindi. Return only those words. If nobody speaks, return NONE.' },
-        { inline_data: { mime_type: 'audio/wav', data: String(req.body.stt.data) } }
-      ] }] })
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: `This is a spoken conversation. The speaker is from India and mostly speaks ${b.voiceLang === 'en-IN' ? 'Indian English' : 'Hindi mixed with English'}. Listen carefully. Return JSON with "heard" (exactly what was said, Hindi in Latin letters) and "reply" (1 to 3 short natural sentences, no symbols). ${want} If the words are unclear, ask to repeat instead of guessing. If nobody speaks, make both empty.` }] },
+        contents: [...history, { role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: String(b.audio) } }] }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
     });
     const d = await q.json().catch(() => ({}));
-    const said = (d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '').trim();
     if (!q.ok) return res.status(502).json({ error: q.status === 429 ? 'The free Gemini limit is used up for now.' : d.error?.message || 'Could not understand the audio.' });
-    return res.status(200).json({ text: said === 'NONE' ? '' : said });
+    try {
+      const out = JSON.parse(d.candidates[0].content.parts.map(p => p.text || '').join(''));
+      return res.status(200).json({ heard: String(out.heard || '').trim(), reply: String(out.reply || '').trim() });
+    } catch {
+      return res.status(502).json({ error: 'Could not understand that. Please say it again.' });
+    }
   }
   const { messages, lang } = req.body || {};
   const langRule = ['English', 'Hinglish'].includes(lang) ? ` Always reply in ${lang}${lang === 'Hinglish' ? ' (Hindi in Latin letters)' : ''}.` : '';
