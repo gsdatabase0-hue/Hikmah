@@ -81,6 +81,10 @@ body.neon{background:radial-gradient(circle at 100% 0,#0d5c38 0,transparent 45%)
 #vo{background:#fbfbfb;color:#333}#orb{width:240px;height:240px;background:linear-gradient(160deg,#4a8ff0 35%,#eaf3ff 58%,#b4d2fd);box-shadow:none;animation:pulse 4s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.08)}}
 #vbar{display:flex;gap:20px}#vo #vbar button{width:60px;height:60px;border-radius:50%;background:#fff;color:#111;font-size:24px;box-shadow:0 2px 10px #0002}#vo #vbar #vx{background:#111;color:#fff}#vo #vbar #vm.off{background:#f8d7d5}
+#orb{background:linear-gradient(160deg,#0a4530 30%,#d9b25f 55%,#f9f5ea)}
+.neon #vo,.dark #vo{background:linear-gradient(#07140e,#000);color:#eef7f1}
+.neon #orb,.dark #orb{background:linear-gradient(160deg,#04673f 30%,#2ee88a 58%,#c9ffe4);box-shadow:0 0 60px #19c97a77}
+.neon #vo #vbar #vm,.dark #vo #vbar #vm{background:#10291d}.neon #vo #vbar #vx,.dark #vo #vbar #vx{background:#2ee88a;color:#04140c}
 </style></head><body>
 <div id="auth" hidden><h2>Hikmah AI</h2>
 <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -273,7 +277,7 @@ $('out').onclick=async()=>{await db.auth.signOut();try{localStorage.removeItem('
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('mic').hidden=true;
 else{
- let rec,live=false,state='idle',muted=false;
+ let rec,live=false,state='idle',muted=false,tries=0;
  const show=(st,title,text)=>{state=st;$('vs').textContent=title;if(text!==undefined)$('vt').textContent=text;$('vs').style.visibility=$('vt').style.visibility=st==='idle'?'visible':'hidden';$('orb').style.animationDuration=st==='idle'?'12s':st==='speaking'?'1.5s':'4s'};
  const listen=()=>{
   if(!live||busy)return;hush();if(muted)return show('idle','Mic is off','');
@@ -283,8 +287,9 @@ else{
   r.onerror=e=>{error=e.error};
   r.onend=async()=>{
    if(!live||r!==rec)return;rec=null;
+   if(!heard.trim()&&(!error||error==='no-speech')&&tries++<1)return listen();
    if(!heard.trim())return show('idle','Tap the orb to talk',error&&error!=='no-speech'&&error!=='aborted'?'Microphone problem: '+error:'I did not hear anything.');
-   show('thinking','Thinking...',heard);
+   tries=0;show('thinking','Thinking...',heard);
    const reply=await ask(heard.trim(),false);
    if(!live)return;
    if(!reply)return show('idle','Something went wrong','Close this screen to see the error.');
@@ -296,8 +301,8 @@ else{
  const shut=()=>{live=false;if(rec)rec.abort();rec=null;hush();$('vo').hidden=true};
  $('vx').onclick=shut;
  $('vm').onclick=()=>{muted=!muted;$('vm').classList.toggle('off',muted);if(state==='listening'||state==='idle'){const r=rec;rec=null;if(r)r.abort();listen()}};
- $('mic').onclick=()=>{if(busy)return;unlock();muted=false;$('vm').classList.remove('off');live=true;$('vo').hidden=false;listen()};
- $('orb').onclick=()=>{if(state==='listening'){if(rec)rec.stop()}else if(state!=='thinking')listen()};
+ $('mic').onclick=()=>{if(busy)return;unlock();muted=false;tries=0;$('vm').classList.remove('off');live=true;$('vo').hidden=false;listen()};
+ $('orb').onclick=()=>{if(state==='listening'){if(rec)rec.stop()}else if(state!=='thinking'){tries=0;listen()}};
 }
 $('web').onclick=()=>{$('q').value='Company research: ';$('q').focus()};
 $('idea').onclick=()=>{$('q').value='Give me ideas for ';$('q').focus()};
